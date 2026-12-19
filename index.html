@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElectroLab Studio</title>
+<meta name="claude:search" content="ElectroLab Studio is a browser lab for building and simulating circuits in 2D and 3D. One workspace has an ESP32 board with LEDs, buttons, potentiometer, buzzer, servo, DHT22 and OLED, an Arduino C++ editor and a serial monitor. The other is a 220V household wiring bench with breaker, one-way and two-way switches, lamps, fan, water heater, socket, doorbell, a voltage tester pen, short-circuit and overload tripping, and a smart energy meter. Similar to Tinkercad Circuits, Wokwi and how-its-wired.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#0a0d12;--pan:#10151c;--pan2:#151b24;--pan3:#1b2330;--line:#212a36;--line2:#2c3847;--ink:#e2e8f0;--mut:#8a97a8;--dim:#5d6a7a;--acc:#3fb6ff;--acc2:#ff8a3d;--ok:#3ddc84;--bad:#ff4d4f;--warn:#ffb020;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:50px minmax(0,1fr)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--pan);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap}
+.logo b{color:var(--acc)}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:6px;color:var(--mut);font-weight:600;display:flex;gap:7px;align-items:center;white-space:nowrap}
+.tabs button.on{background:var(--pan3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs button.on[data-tab=esp] i{background:var(--acc)} .tabs button.on[data-tab=ac] i{background:var(--acc2)}
+.tabs i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.sp{flex:1}
+.hbtn,.hsel{background:var(--pan2);border:1px solid var(--line2);border-radius:7px;padding:6px 11px;height:32px}
+.hbtn:hover,.hsel:hover{border-color:var(--acc)}
+.hsel{padding-right:6px}
+main{display:grid;grid-template-columns:200px minmax(0,1fr) 400px;min-height:0}
+@media (max-width:1100px){main{grid-template-columns:170px minmax(0,1fr) 330px}}
+@media (max-width:820px){body{overflow:auto;grid-template-rows:auto auto}header{flex-wrap:wrap;padding:8px}main{grid-template-columns:1fr;grid-template-rows:auto 70vh auto}}
+</style>
+<header>
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="5" y="5" width="16" height="16" rx="3" fill="none" stroke="#3fb6ff" stroke-width="2"/><path d="M9 1v4M13 1v4M17 1v4M9 21v4M13 21v4M17 21v4M1 9h4M1 13h4M1 17h4M21 9h4M21 13h4M21 17h4" stroke="#3fb6ff" stroke-width="1.6"/><path d="M14.5 8l-4 6h4l-2 4" stroke="#ff8a3d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Electro<b>Lab</b> Studio</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="esp" class="on"><i></i>ESP32 &amp; Điện tử</button>
+    <button data-tab="ac"><i></i>Điện Gia Dụng 220V</button>
+  </nav>
+  <div class="sp"></div>
+  <select class="hsel" id="samples" aria-label="Mạch mẫu"></select>
+  <button class="hbtn" id="btnClear" title="Xóa toàn bộ linh kiện và dây trên bảng hiện tại">Bảng trống</button>
+</header>
+<main>
+<style>
+#palette{background:var(--pan);border-right:1px solid var(--line);overflow:auto;padding:10px 10px 90px}
+#palette h3{font-size:11px;color:var(--mut);font-weight:600;margin:12px 4px 6px}
+#palette h3:first-child{margin-top:2px}
+.pitem{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:grab;user-select:none;touch-action:none}
+.pitem:hover{background:var(--pan2);border-color:var(--line2)}
+.pitem svg{width:38px;height:38px;flex:none;background:#0c1016;border-radius:6px;border:1px solid var(--line)}
+.pitem span{font-size:12.5px;line-height:1.25}
+.pitem small{display:block;color:var(--dim);font-size:11px}
+.ptip{font-size:11.5px;color:var(--dim);margin:14px 4px 0;line-height:1.5}
+.ghost{position:fixed;pointer-events:none;z-index:50;opacity:.85;transform:translate(-50%,-50%)}
+.ghost svg{width:70px;height:70px;filter:drop-shadow(0 6px 14px #000a)}
+@media (max-width:820px){#palette{display:flex;flex-wrap:wrap;gap:4px;padding:8px}#palette h3,.ptip{width:100%}}
+</style>
+<aside id="palette"></aside>
+<style>
+#stage{position:relative;overflow:hidden;background:#090c10}
+#svg2d{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;display:block}
+#svg2d .pin .pc{transition:r .12s,stroke-width .12s}#svg2d .pin:hover .pc,#svg2d .pin.on .pc{r:7.5px;stroke:#3fb6ff;stroke-width:3px}
+.dstat{max-width:420px}
+#v3{position:absolute;inset:0;display:none;touch-action:none}
+#v3 canvas{display:block}
+#stage.is3d #svg2d{display:none} #stage.is3d #v3{display:block}
+.tools{position:absolute;top:12px;left:12px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
+.tb{display:flex;align-items:center;gap:6px;background:#121821e6;border:1px solid var(--line2);border-radius:8px;height:34px;padding:0 10px;color:var(--ink);backdrop-filter:blur(6px)}
+.tb:hover{border-color:var(--acc)}
+.tb.on{background:#3a1d0c;border-color:var(--acc2);color:#ffd2b3}
+.tb[disabled]{opacity:.4;pointer-events:none}
+.tb svg{width:16px;height:16px}
+#toasts{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:8;width:min(360px,70%)}
+.toast{background:#1a1013f0;border:1px solid #ff4d4f88;border-left:4px solid var(--bad);border-radius:9px;padding:10px 12px;font-size:12.5px;box-shadow:0 10px 30px #0008;animation:tin .25s ease}
+.toast.info{background:#0f1820f0;border-color:#3fb6ff66;border-left-color:var(--acc)}
+.toast.warn{background:#1d160bf0;border-color:#ffb02066;border-left-color:var(--warn)}
+.toast b{display:block;margin-bottom:2px;font-size:13px}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#tip{position:fixed;z-index:60;pointer-events:none;display:none;background:#05070a;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font:12px var(--mono);white-space:nowrap;box-shadow:0 8px 24px #000a}
+#tip.live{border-color:#ff4d4f;color:#ffd0d0;box-shadow:0 0 18px #ff4d4f66}
+#tip .neon{display:inline-block;width:9px;height:9px;border-radius:50%;background:#333;margin-right:6px;vertical-align:-1px}
+#tip.live .neon{background:#ff5a3c;box-shadow:0 0 10px #ff5a3c,0 0 20px #ff5a3c}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#0f141bf2;border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 12px 40px #000c;z-index:6;backdrop-filter:blur(8px);max-width:calc(100% - 24px)}
+.seg{display:flex;background:#070a0e;border-radius:10px;padding:3px;position:relative}
+.seg button{position:relative;z-index:1;border:0;background:none;width:64px;height:32px;border-radius:8px;font-weight:700;color:var(--mut);letter-spacing:.3px}
+.seg button.on{color:#06121b}
+.seg .knob{position:absolute;top:3px;left:3px;width:64px;height:32px;border-radius:8px;background:var(--acc);transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.seg.r .knob{transform:translateX(64px)}
+.dbtn{border:1px solid var(--line2);background:var(--pan2);height:32px;border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dbtn:hover{border-color:var(--acc)}
+.dbtn svg{width:15px;height:15px}
+.dstat{font:11.5px var(--mono);color:var(--mut);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.dstat .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px}
+.dstat.run .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+#loading3d{position:absolute;inset:0;display:none;place-items:center;color:var(--mut);font-size:13px;z-index:4}
+.hint{text-shadow:0 1px 3px #000,0 0 8px #000;position:absolute;left:12px;top:56px;font-size:11.5px;color:var(--dim);z-index:3;max-width:260px;line-height:1.5;pointer-events:none}
+@media (max-width:1300px){.hint{display:none}}
+</style>
+<section id="stage">
+  <svg id="svg2d" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="gridS" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1" fill="#1d2633"/></pattern>
+      <pattern id="gridL" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridS)"/><path d="M100 0H0V100" fill="none" stroke="#151c26" stroke-width="1"/></pattern>
+      <filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+      <filter id="blur2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".55"/></filter>
+      <radialGradient id="glass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></radialGradient>
+    </defs>
+    <g id="world">
+      <rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#gridL)"/>
+      <g id="lWires"></g><g id="lComps"></g><g id="lOver"></g>
+    </g>
+  </svg>
+  <div id="v3"></div>
+  <div id="loading3d">Đang tải không gian 3D…</div>
+  <div class="tools" id="tools">
+    <button class="tb" id="tRot" title="Xoay 90° (phím R)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3"/></svg>Xoay</button>
+    <button class="tb" id="tDel" title="Xóa (phím Delete)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/></svg>Xóa</button>
+    <button class="tb" id="tTester" title="Bút thử điện – rê lên dây hoặc chân nối"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 1.5l4 4-7.5 7.5-4-4z"/><path d="M3 9l-1.5 5.5L7 13"/><circle cx="11" cy="5" r="1" fill="currentColor"/></svg>Bút thử điện</button>
+  </div>
+  <div id="toasts"></div>
+  <div class="hint" id="hint"></div>
+  <div class="dock">
+    <div class="seg" id="seg"><div class="knob"></div><button data-v="2d" class="on">2D</button><button data-v="3d">3D</button></div>
+    <button class="dbtn" id="dFit" title="Căn khung nhìn vừa mạch / Reset camera"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg><span id="dFitL">Vừa khung</span></button>
+    <div class="dstat" id="dstat"><span class="dot"></span><span id="dstatT">Sẵn sàng</span></div>
+  </div>
+</section>
+<style>
+#side{background:var(--pan);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sec{border-bottom:1px solid var(--line);padding:10px 12px}
+.sec h4{margin:0 0 8px;font-size:11.5px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:8px}
+.sec h4 .sp{flex:1}
+#props .empty{color:var(--dim);font-size:12px}
+.prow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12.5px}
+.prow label{width:92px;color:var(--mut);flex:none}
+.prow input[type=range]{flex:1;accent-color:var(--acc)}
+.prow output{font:12px var(--mono);width:62px;text-align:right}
+.prow select{flex:1;background:var(--pan2);border:1px solid var(--line2);border-radius:6px;padding:4px 6px}
+.pname{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.pname small{font:11px var(--mono);color:var(--dim);font-weight:400}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:var(--pan2);border-radius:6px;padding:4px 9px;font-size:12px}
+.chip:hover{border-color:var(--acc)}
+.chip.on{border-color:var(--acc);background:#0f2a3b}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);padding:0}
+.sw.on{border-color:#fff}
+.btn{border:1px solid var(--line2);background:var(--pan2);border-radius:7px;padding:5px 11px;font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--acc)}
+.btn.run{background:#0f3a24;border-color:#1f7a49;color:#9ff0c4}
+.btn.stop{background:#3a1012;border-color:#7a1f24;color:#ffb3b5}
+.btn svg{width:13px;height:13px}
+body:not(.tab-esp) .espOnly,body:not(.tab-ac) .acOnly{display:none!important}
+body.tab-ac .acOnly{display:flex}
+#codeSec{flex:1;min-height:180px;display:flex;flex-direction:column}
+.editor{flex:1;display:flex;min-height:0;background:#0b0f14;border:1px solid var(--line);border-radius:8px;overflow:hidden;font:12.5px/1.6 var(--mono)}
+.gutter{padding:8px 6px 8px 8px;text-align:right;color:#3f4b5a;user-select:none;overflow:hidden;white-space:pre;background:#0d1218;border-right:1px solid var(--line);min-width:38px}
+#code{flex:1;border:0;outline:0;resize:none;background:transparent;color:#cfe3f5;padding:8px 10px;white-space:pre;overflow:auto;tab-size:2;font:inherit}
+#serialSec{height:220px;display:flex;flex-direction:column}
+#serial{flex:1;background:#06080b;border:1px solid var(--line);border-radius:8px;padding:6px 9px;overflow:auto;font:12px/1.55 var(--mono);color:#b6f5c9;white-space:pre-wrap;word-break:break-word}
+#serial .e{color:#ff8f91} #serial .s{color:#7fb8ff} #serial .w{color:#ffcf70}
+.sin{display:flex;gap:6px;margin-top:6px}
+.sin input{flex:1;background:var(--pan2);border:1px solid var(--line2);border-radius:6px;padding:5px 8px;font:12px var(--mono)}
+.ck{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mut);font-weight:400}
+.meter{background:#06090c;border:1px solid #1d2a22;border-radius:10px;padding:10px 12px;font-family:var(--mono)}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.mv{display:flex;flex-direction:column}
+.mv span{font-size:10.5px;color:#5f7d6c;font-family:Inter,sans-serif}
+.mv b{font-size:24px;color:#7dffb0;font-weight:500;text-shadow:0 0 12px #3ddc8455;line-height:1.15}
+.mv b small{font-size:12px;color:#4fa877;margin-left:3px}
+.lbar{height:10px;border-radius:5px;background:#132018;margin:10px 0 4px;overflow:hidden;position:relative}
+.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffd23d 70%,#ff4d4f);transition:width .3s}
+.lbar em{position:absolute;top:-2px;bottom:-2px;left:calc(100%*3520/4400);width:2px;background:#ff4d4f}
+.lcap{display:flex;justify-content:space-between;font-size:10.5px;color:#5f7d6c;font-family:Inter,sans-serif}
+#warns{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-family:Inter,sans-serif}
+.wr{font-size:12px;padding:7px 9px;border-radius:7px;background:#1d160b;border:1px solid #ffb02044;color:#ffdca0}
+.wr.bad{background:#200e10;border-color:#ff4d4f55;color:#ffc2c3}
+.wr.ok{background:#0c1a12;border-color:#3ddc8433;color:#9ff0c4}
+.help{font-size:12px;color:var(--mut);line-height:1.6}
+.help kbd{font:11px var(--mono);background:var(--pan3);border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--ink)}
+#acScroll{overflow:auto;flex:1}
+@media (max-width:820px){#side{border-left:0;border-top:1px solid var(--line)}#codeSec{min-height:320px}}
+</style>
+<aside id="side">
+  <div class="sec" id="propsSec"><h4>Thuộc tính</h4><div id="props"><div class="empty">Chọn một linh kiện hoặc dây để xem và chỉnh thuộc tính.</div></div></div>
+  <div class="sec espOnly" id="codeSec" style="flex-direction:column">
+    <h4>Mã nguồn Arduino C++ <span class="sp"></span>
+      <button class="btn run" id="bRun"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Chạy</button>
+      <button class="btn stop" id="bStop" style="display:none"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="currentColor"/></svg>Dừng</button>
+    </h4>
+    <div class="editor"><div class="gutter" id="gutter">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mã nguồn"></textarea></div>
+  </div>
+  <div class="sec espOnly" id="serialSec" style="flex-direction:column">
+    <h4>Serial Monitor <span style="font:11px var(--mono);color:var(--dim)">115200 baud</span><span class="sp"></span><label class="ck"><input type="checkbox" id="autoscroll" checked>Tự cuộn</label><button class="btn" id="bClr">Xóa</button></h4>
+    <div id="serial"></div>
+    <form class="sin" id="serialForm"><input id="serialIn" placeholder="Gửi dữ liệu tới ESP32 (Serial.read)…" autocomplete="off"><button class="btn">Gửi</button></form>
+  </div>
+  <div class="acOnly" id="acScroll" style="flex-direction:column">
+    <div class="sec">
+      <h4>Công tơ điện thông minh</h4>
+      <div class="meter">
+        <div class="mgrid">
+          <div class="mv"><span>Điện áp</span><b id="mV">0<small>V</small></b></div>
+          <div class="mv"><span>Dòng điện</span><b id="mA">0.00<small>A</small></b></div>
+          <div class="mv"><span>Tổng công suất</span><b id="mW">0<small>W</small></b></div>
+          <div class="mv"><span>Điện năng tiêu thụ</span><b id="mK">0.000<small>kWh</small></b></div>
+        </div>
+        <div class="lbar"><i id="mBar"></i><em title="Ngưỡng 16A ≈ 3520W"></em></div>
+        <div class="lcap"><span>0 W</span><span>Ngưỡng MCB 16A ≈ 3520 W</span></div>
+      </div>
+      <div id="warns"></div>
+    </div>
+    <div class="sec help">
+      <h4>Hướng dẫn nhanh</h4>
+      Kéo thiết bị từ kho bên trái vào bảng. <b>Kéo từ chân nối này sang chân kia</b> (hoặc bấm chân thứ nhất rồi bấm chân thứ hai) để đi dây (dây <span style="color:#ff6b5e">L đỏ</span>, <span style="color:#5b9bff">N xanh</span>, <span style="color:#b6e34a">PE vàng-xanh</span> tự tô màu). Bấm cần gạt MCB, công tắc, phích cắm để thao tác. Bật <b>Bút thử điện</b> rồi rê lên dây để dò dây nóng. <kbd>R</kbd> xoay · <kbd>Del</kbd> xóa · <kbd>Esc</kbd> hủy.
+    </div>
+  </div>
+</aside>
+</main>
+<div id="tip"><span class="neon"></span><span id="tipT"></span></div>
+<script type="module">
+// ===================== ElectroLab Studio =====================
+// ---------- utilities ----------
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rad = d => d * Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const K = (cid, p) => cid + ':' + p;
+function rotP(x, y, r) { const a = rad(r), c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; }
+class UF {
+  constructor() { this.p = new Map(); }
+  f(a) { let p = this.p.get(a); if (p === undefined) { this.p.set(a, a); return a; } if (p === a) return a; const r = this.f(p); this.p.set(a, r); return r; }
+  u(a, b) { const x = this.f(a), y = this.f(b); if (x !== y) this.p.set(x, y); }
+}
+
+// ---------- component catalogue ----------
+const LEDC = { red: '#ff3b30', green: '#30d158', blue: '#2f8bff', yellow: '#ffd60a', white: '#f2f6ff' };
+const LEDN = { red: 'Đỏ', green: 'Xanh lá', blue: 'Xanh dương', yellow: 'Vàng', white: 'Trắng' };
+const BANDC = ['#111', '#7b3f1a', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fafafa'];
+const fmtOhm = o => o >= 1e6 ? (o / 1e6) + 'MΩ' : o >= 1000 ? (o / 1000) + 'kΩ' : o + 'Ω';
+function bands(o) { const s = String(Math.round(o)); const d1 = +s[0], d2 = +(s[1] || 0); const m = Math.max(0, s.length - 2); return [d1, d2, m]; }
+
+const ESP_L = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+const ESP_R = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND2', '3V3'];
+const GPIO_OF = n => { if (/^D\d+$/.test(n)) return +n.slice(1); return { VP: 36, VN: 39, TX0: 1, RX0: 3, TX2: 17, RX2: 16 }[n] ?? null; };
+const PIN_OF_GPIO = {}; [...ESP_L, ...ESP_R].forEach(n => { const g = GPIO_OF(n); if (g != null) PIN_OF_GPIO[g] = n; });
+
+const txt = (x, y, s, size = 9, fill = '#cfd8e3', anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-family="JetBrains Mono,monospace" ${extra}>${esc(s)}</text>`;
+const warnBadge = (x, y) => `<g class="wb" style="display:none" transform="translate(${x},${y})"><path d="M0,-11 L11,8 L-11,8Z" fill="#ffb020" stroke="#1a1000" stroke-width="1.5"/><text y="6" font-size="12" font-weight="700" text-anchor="middle" fill="#1a1000">!</text></g>`;
+
+const DEF = {
+  // ===================== ESP32 tab =====================
+  esp32: {
+    tab: 'esp', name: 'ESP32 DevKit V1', sub: 'Bo mạch trung tâm', w: 150, h: 380, noPinLabels: true, unique: true,
+    pins: [...ESP_L.map((n, i) => ({ n, x: -63, y: -140 + 20 * i, d: [-1, 0] })), ...ESP_R.map((n, i) => ({ n, x: 63, y: -140 + 20 * i, d: [1, 0] }))],
+    svg() {
+      let s = `<rect x="-75" y="-190" width="150" height="380" rx="9" fill="#15202e" stroke="#2b3b52" stroke-width="2"/>
+      <rect x="-75" y="-190" width="150" height="380" rx="9" fill="none" stroke="#0c131c" stroke-width="1" transform="translate(1,1)"/>
+      <rect x="-34" y="-186" width="68" height="40" rx="2" fill="#1f2b38"/>
+      <path d="M-28,-158 v-20 h8 v18 h8 v-18 h8 v18 h8 v-18 h8 v18 h8 v-18 h8 v20" fill="none" stroke="#c9a227" stroke-width="2.4" opacity=".85"/>
+      <rect x="-34" y="-146" width="68" height="118" rx="3" fill="#a9b2bc" stroke="#7a838d"/>
+      <rect x="-29" y="-140" width="58" height="106" rx="2" fill="none" stroke="#c7ced6"/>
+      ${txt(0, -96, 'ESP-WROOM-32', 7.4, '#3b4450', 'middle', 'font-weight="700"')}${txt(0, -82, 'Wi-Fi + BT', 7.5, '#56606b')}${txt(0, -60, '⚡ Espressif', 7.5, '#56606b')}
+      <rect x="-22" y="168" width="44" height="26" rx="3" fill="#c2c9d1" stroke="#8a929b"/><rect x="-14" y="174" width="28" height="8" rx="1" fill="#555d66"/>
+      <rect x="-60" y="166" width="20" height="14" rx="2" fill="#2a2f36"/><circle cx="-50" cy="173" r="4" fill="#111"/>${txt(-50, 160, 'EN', 7, '#6f7c8c')}
+      <rect x="40" y="166" width="20" height="14" rx="2" fill="#2a2f36"/><circle cx="50" cy="173" r="4" fill="#111"/>${txt(50, 160, 'BOOT', 7, '#6f7c8c')}
+      <rect x="-26" y="-12" width="52" height="34" rx="2" fill="#0c1016"/>${txt(0, 9, 'CP2102', 7, '#5a6676')}
+      <circle class="pwrled" cx="-22" cy="140" r="4" fill="#ff3b30"/><circle cx="-22" cy="140" r="9" fill="#ff3b30" opacity=".35" filter="url(#blur)"/>${txt(-22, 128, 'PWR', 6.5, '#6f7c8c')}
+      <circle class="obled" cx="22" cy="140" r="4" fill="#0b2a55"/><circle class="obglow" cx="22" cy="140" r="14" fill="#2f8bff" opacity="0" filter="url(#blur)"/>${txt(22, 128, 'IO2', 6.5, '#6f7c8c')}
+      ${txt(0, 60, 'ESP32', 15, '#e6edf5', 'middle', 'font-weight="700" letter-spacing="1"')}${txt(0, 74, 'DEVKIT V1', 7.5, '#7d8ea3')}`;
+      ESP_L.forEach((n, i) => { s += txt(-54, -137 + 20 * i, n, 7.5, n.startsWith('GND') ? '#9aa6b5' : n === 'VIN' ? '#ff8a80' : '#cfd8e3', 'start'); });
+      ESP_R.forEach((n, i) => { s += txt(54, -137 + 20 * i, n === 'GND2' ? 'GND' : n, 7.5, n.startsWith('GND') ? '#9aa6b5' : n === '3V3' ? '#ff8a80' : '#cfd8e3', 'end'); });
+      return s;
+    },
+    dyn2d(g, c, v) { const on = v && v.io2 > 0; q(g, '.obled').setAttribute('fill', on ? '#9cc7ff' : '#0b2a55'); q(g, '.obglow').setAttribute('opacity', on ? .9 * v.io2 : 0); }
+  },
+  led: {
+    tab: 'esp', name: 'Đèn LED', sub: 'Phát sáng 5mm', w: 34, h: 62, props: { color: 'red' },
+    pins: [{ n: 'A', x: -10, y: 30, l: '+' }, { n: 'K', x: 10, y: 30, l: '−' }],
+    svg(c) {
+      const col = LEDC[c.props.color] || LEDC.red;
+      return `<circle class="glow" cx="0" cy="-8" r="30" fill="${col}" opacity="0" filter="url(#blur2)"/>
+      <path d="M-10,8 V26 M10,8 V26" stroke="#b9c2cc" stroke-width="2.2"/><path d="M10,12 h4" stroke="#b9c2cc" stroke-width="2"/>
+      <rect x="-16" y="4" width="32" height="5" rx="1.5" fill="${col}" opacity=".7"/>
+      <path class="body" d="M-13,5 V-10 A13,13 0 0 1 13,-10 V5 Z" fill="${col}" opacity=".5" stroke="${col}" stroke-width="1"/>
+      <path d="M-7,-14 A8,8 0 0 1 2,-20" fill="none" stroke="#fff" stroke-width="2" opacity=".55" stroke-linecap="round"/>
+      <circle class="core" cx="0" cy="-6" r="5" fill="#fff" opacity="0"/>`;
+    },
+    dyn2d(g, c, v) { const b = v ? v.b : 0; q(g, '.glow').setAttribute('opacity', b * .95); q(g, '.body').setAttribute('opacity', .45 + .55 * b); q(g, '.core').setAttribute('opacity', b * .8); }
+  },
+  resistor: {
+    tab: 'esp', name: 'Điện trở', sub: '220Ω – 10kΩ', w: 96, h: 24, props: { ohm: 220 },
+    pins: [{ n: '1', x: -46, y: 0, l: '' }, { n: '2', x: 46, y: 0, l: '' }],
+    svg(c) {
+      const [a, b, m] = bands(c.props.ohm);
+      return `<path d="M-46,0 H-26 M26,0 H46" stroke="#b9c2cc" stroke-width="2.4"/>
+      <rect x="-27" y="-9" width="54" height="18" rx="8" fill="#d8bd8a" stroke="#9c8358"/>
+      <rect x="-17" y="-9" width="5" height="18" fill="${BANDC[a]}"/><rect x="-7" y="-9" width="5" height="18" fill="${BANDC[b]}"/><rect x="3" y="-9" width="5" height="18" fill="${BANDC[m]}"/><rect x="15" y="-9" width="4" height="18" fill="#c9a227"/>
+      ${txt(0, -14, fmtOhm(c.props.ohm), 9, '#9fb0c3')}`;
+    }
+  },
+  button: {
+    tab: 'esp', name: 'Nút nhấn', sub: 'Bấm trực tiếp', w: 60, h: 48,
+    pins: [{ n: '1', x: -30, y: 0, l: '' }, { n: '2', x: 30, y: 0, l: '' }],
+    svg() {
+      return `<path d="M-30,0 H-20 M20,0 H30" stroke="#b9c2cc" stroke-width="2.4"/>
+      <rect x="-21" y="-21" width="42" height="42" rx="4" fill="#20252c" stroke="#3a424d"/>
+      <circle cx="-15" cy="-15" r="2" fill="#555"/><circle cx="15" cy="-15" r="2" fill="#555"/><circle cx="-15" cy="15" r="2" fill="#555"/><circle cx="15" cy="15" r="2" fill="#555"/>
+      <g data-act="press" style="cursor:pointer"><circle class="cap" cx="0" cy="0" r="13" fill="#e53935" stroke="#7d1512" stroke-width="2"/><circle cx="-4" cy="-4" r="4" fill="#fff" opacity=".25"/></g>`;
+    },
+    dyn2d(g, c) { const p = c.props.pressed; q(g, '.cap').setAttribute('r', p ? 11 : 13); q(g, '.cap').setAttribute('fill', p ? '#a32522' : '#e53935'); }
+  },
+  pot: {
+    tab: 'esp', name: 'Biến trở', sub: '10kΩ – xoay chỉnh', w: 60, h: 76, props: { value: 0.5 },
+    pins: [{ n: '1', x: -18, y: 38, l: '1' }, { n: 'W', x: 0, y: 38, l: 'W' }, { n: '2', x: 18, y: 38, l: '2' }],
+    svg() {
+      return `<path d="M-18,14 V34 M0,14 V34 M18,14 V34" stroke="#b9c2cc" stroke-width="2.2"/>
+      <rect x="-26" y="-34" width="52" height="50" rx="5" fill="#1f5fae" stroke="#163f73"/>
+      <g data-act="knob" style="cursor:ns-resize"><circle cx="0" cy="-9" r="19" fill="#d7dde4" stroke="#8a95a1" stroke-width="2"/>
+      <g class="kn" transform="rotate(0 0 -9)"><rect x="-2.5" y="-27" width="5" height="14" rx="2" fill="#2a3340"/></g></g>
+      ${txt(0, -38, '', 8, '#9fb0c3', 'middle', 'class="pv"')}`;
+    },
+    dyn2d(g, c) { const v = c.props.value; q(g, '.kn').setAttribute('transform', `rotate(${-135 + 270 * v} 0 -9)`); q(g, '.pv').textContent = Math.round(v * 100) + '%'; }
+  },
+  buzzer: {
+    tab: 'esp', name: 'Còi Buzzer', sub: 'Phát âm thanh', w: 56, h: 64,
+    pins: [{ n: '+', x: -10, y: 32, l: '+' }, { n: '-', x: 10, y: 32, l: '−' }],
+    svg() {
+      return `<path d="M-10,12 V28 M10,12 V28" stroke="#b9c2cc" stroke-width="2.2"/>
+      <g class="wv" opacity="0"><path d="M26,-22 a20,20 0 0 1 0,28" fill="none" stroke="#ffd60a" stroke-width="2.5"/><path d="M33,-29 a30,30 0 0 1 0,42" fill="none" stroke="#ffd60a" stroke-width="2" opacity=".6"/><path d="M-26,-22 a20,20 0 0 0 0,28" fill="none" stroke="#ffd60a" stroke-width="2.5"/></g>
+      <circle cx="0" cy="-8" r="22" fill="#15181d" stroke="#3a424d" stroke-width="2"/><circle cx="0" cy="-8" r="14" fill="none" stroke="#2a3038"/><circle cx="0" cy="-8" r="4" fill="#05070a"/>
+      ${txt(-15, -24, '+', 10, '#ff8a80')}`;
+    },
+    dyn2d(g, c, v, t) { const on = v && v.f > 0; const w = q(g, '.wv'); w.setAttribute('opacity', on ? .6 + .4 * Math.sin(t / 40) : 0); }
+  },
+  servo: {
+    tab: 'esp', name: 'Servo SG90', sub: 'Quay 0–180°', w: 134, h: 64,
+    pins: [{ n: 'GND', x: -62, y: -14, l: 'GND', d: [-1, 0] }, { n: 'VCC', x: -62, y: 0, l: '5V', d: [-1, 0] }, { n: 'SIG', x: -62, y: 14, l: 'SIG', d: [-1, 0] }],
+    svg() {
+      return `<path d="M-62,-14 H-46 M-62,0 H-46 M-62,14 H-46" stroke-width="3"/><path d="M-62,-14 H-46" stroke="#6d3b1d" stroke-width="3"/><path d="M-62,0 H-46" stroke="#e53935" stroke-width="3"/><path d="M-62,14 H-46" stroke="#fb8c00" stroke-width="3"/>
+      <rect x="-46" y="-24" width="88" height="48" rx="4" fill="#2160c4" stroke="#163f84"/>
+      <rect x="-56" y="-6" width="12" height="12" rx="2" fill="#2160c4"/><rect x="40" y="-6" width="12" height="12" rx="2" fill="#2160c4"/>
+      ${txt(-12, 4, 'SG90', 10, '#cfe0ff', 'middle', 'font-weight="700"')}
+      <circle cx="22" cy="0" r="13" fill="#1a4ea3"/>
+      <g class="arm" transform="rotate(0 22 0)"><path d="M22,-5 L58,-3 a3,3 0 0 1 0,6 L22,5 Z" fill="#f2f2f2" stroke="#b5b5b5"/><circle cx="22" cy="0" r="7" fill="#f2f2f2" stroke="#b5b5b5"/><circle cx="52" cy="0" r="1.5" fill="#999"/></g>
+      <circle cx="22" cy="0" r="2.5" fill="#888"/>${txt(22, -18, '', 8, '#9fb0c3', 'middle', 'class="sa"')}`;
+    },
+    dyn2d(g, c, v) { const a = c._ang ?? 90; q(g, '.arm').setAttribute('transform', `rotate(${a - 90} 22 0)`); q(g, '.sa').textContent = Math.round(a) + '°'; }
+  },
+  dht22: {
+    tab: 'esp', name: 'Cảm biến DHT22', sub: 'Nhiệt độ / độ ẩm', w: 64, h: 96, props: { temp: 30, hum: 65 },
+    pins: [{ n: 'VCC', x: -21, y: 46, l: 'V' }, { n: 'DATA', x: -7, y: 46, l: 'D' }, { n: 'NC', x: 7, y: 46, l: 'nc' }, { n: 'GND', x: 21, y: 46, l: 'G' }],
+    svg() {
+      let s = `<path d="M-21,30 V42 M-7,30 V42 M7,30 V42 M21,30 V42" stroke="#b9c2cc" stroke-width="2.2"/>
+      <rect x="-26" y="-44" width="52" height="76" rx="4" fill="#eef1f4" stroke="#b9c1c9"/>`;
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) s += `<rect x="${-19 + k * 10}" y="${-38 + r * 10}" width="7" height="6" rx="1" fill="#c9d0d8"/>`;
+      return s + txt(0, 22, 'DHT22', 9, '#4b5663', 'middle', 'font-weight="700"') + txt(0, -50, '', 8.5, '#9fb0c3', 'middle', 'class="dt"');
+    },
+    dyn2d(g, c) { q(g, '.dt').textContent = `${(+c.props.temp).toFixed(1)}°C · ${Math.round(c.props.hum)}%`; }
+  },
+  oled: {
+    tab: 'esp', name: 'Màn hình OLED', sub: 'SSD1306 128×64 I²C', w: 120, h: 104,
+    pins: [{ n: 'GND', x: -30, y: -52, l: 'GND' }, { n: 'VCC', x: -10, y: -52, l: 'VCC' }, { n: 'SCL', x: 10, y: -52, l: 'SCL' }, { n: 'SDA', x: 30, y: -52, l: 'SDA' }],
+    svg() {
+      return `<path d="M-30,-48 V-38 M-10,-48 V-38 M10,-48 V-38 M30,-48 V-38" stroke="#b9c2cc" stroke-width="2.2"/>
+      <rect x="-58" y="-42" width="116" height="92" rx="5" fill="#173a5e" stroke="#0e2740"/>
+      <circle cx="-50" cy="-34" r="3.5" fill="#0b1a2a"/><circle cx="50" cy="-34" r="3.5" fill="#0b1a2a"/><circle cx="-50" cy="42" r="3.5" fill="#0b1a2a"/><circle cx="50" cy="42" r="3.5" fill="#0b1a2a"/>
+      <rect x="-52" y="-24" width="104" height="58" rx="2" fill="#030406" stroke="#2a3340"/>
+      <image class="scr" x="-48" y="-20" width="96" height="48" preserveAspectRatio="none" style="image-rendering:pixelated" href=""/>`;
+    },
+    dyn2d(g, c, v) { const im = q(g, '.scr'); const want = v && v.on ? RT.oledURL : ''; if (im._h !== want) { im.setAttribute('href', want); im._h = want; } }
+  },
+
+  // ===================== 220V tab =====================
+  src: {
+    tab: 'ac', name: 'Nguồn lưới 220V', sub: 'L · N · PE', w: 150, h: 112, props: { on: true }, unique: true,
+    pins: [{ n: 'L', x: -42, y: 56 }, { n: 'N', x: 0, y: 56 }, { n: 'PE', x: 42, y: 56 }],
+    svg() {
+      return `<rect x="-72" y="-46" width="144" height="92" rx="8" fill="#262c35" stroke="#3b4553" stroke-width="2"/>
+      <path d="M-42,46 V52 M0,46 V52 M42,46 V52" stroke="#8d97a3" stroke-width="3"/>
+      ${txt(-8, -24, 'NGUỒN LƯỚI', 11, '#e9eef4', 'middle', 'font-weight="700"')}${txt(-8, -10, '220V ~ 50Hz', 9, '#9fb0c3')}
+      <path d="M-56,10 q6,-10 12,0 t12,0" fill="none" stroke="#ff8a3d" stroke-width="2"/>
+      <circle class="lamp" cx="-48" cy="30" r="5" fill="#3ddc84"/>${txt(-38, 33, 'CB tổng', 8, '#9fb0c3', 'start')}
+      <g data-act="toggle" style="cursor:pointer"><rect x="30" y="-36" width="34" height="62" rx="4" fill="#e7e9ec" stroke="#9aa2ab"/><rect class="lev" x="38" y="-30" width="18" height="22" rx="3" fill="#2b2f35"/>${txt(47, 18, 'ON', 7.5, '#2b2f35', 'middle', 'class="lt" font-weight="700"')}</g>`;
+    },
+    dyn2d(g, c) { const on = c.props.on; q(g, '.lev').setAttribute('y', on ? -30 : -4); q(g, '.lamp').setAttribute('fill', on ? '#3ddc84' : '#ff4d4f'); q(g, '.lt').textContent = on ? 'ON' : 'OFF'; q(g, '.lt').setAttribute('y', on ? 18 : -18); }
+  },
+  mcb: {
+    tab: 'ac', name: 'Aptomat MCB 16A', sub: '2 cực · gạt đóng/ngắt', w: 64, h: 136, props: { on: true },
+    pins: [{ n: 'Lin', x: -14, y: -66, l: 'L' }, { n: 'Nin', x: 14, y: -66, l: 'N' }, { n: 'Lout', x: -14, y: 66, l: 'L' }, { n: 'Nout', x: 14, y: 66, l: 'N' }],
+    svg() {
+      return `<rect x="-30" y="-58" width="60" height="116" rx="4" fill="#eceff2" stroke="#a8b0b9" stroke-width="1.5"/>
+      <rect x="-30" y="-58" width="60" height="16" fill="#d9dee3"/><rect x="-30" y="42" width="60" height="16" fill="#d9dee3"/>
+      <circle cx="-14" cy="-50" r="4" fill="#9aa3ad"/><circle cx="14" cy="-50" r="4" fill="#9aa3ad"/><circle cx="-14" cy="50" r="4" fill="#9aa3ad"/><circle cx="14" cy="50" r="4" fill="#9aa3ad"/>
+      ${txt(0, -30, 'C16', 10, '#20252c', 'middle', 'font-weight="700"')}${txt(0, -20, '230V~ 6kA', 6.5, '#596370')}
+      <rect class="win" x="-20" y="-14" width="10" height="8" fill="#e53935"/>
+      <g data-act="toggle" style="cursor:pointer"><rect x="-6" y="-14" width="22" height="50" rx="3" fill="#2b3038"/><rect class="lev" x="-3" y="-10" width="16" height="18" rx="2" fill="#4a90e2"/></g>
+      ${txt(0, 40, 'MCB 2P', 6.5, '#596370')}`;
+    },
+    dyn2d(g, c, v, t) { const on = c.props.on; q(g, '.lev').setAttribute('y', on ? -10 : 14); q(g, '.win').setAttribute('fill', on ? '#e53935' : '#43a047'); const ol = v && v.ol; q(g, 'rect').setAttribute('stroke', ol ? (Math.sin(t / 80) > 0 ? '#ff4d4f' : '#ffb020') : '#a8b0b9'); }
+  },
+  sw1: {
+    tab: 'ac', name: 'Công tắc 1 chiều', sub: 'Bật / tắt', w: 64, h: 92, props: { on: false },
+    pins: [{ n: '1', x: 0, y: -44, l: '1' }, { n: '2', x: 0, y: 44, l: '2' }],
+    svg() {
+      return `<rect x="-30" y="-34" width="60" height="68" rx="7" fill="#f3f4f6" stroke="#b4bcc6" stroke-width="1.5"/>
+      <g data-act="toggle" style="cursor:pointer"><rect x="-17" y="-24" width="34" height="48" rx="4" fill="#dfe3e8" stroke="#a3acb6"/><rect class="rk" x="-15" y="-22" width="30" height="22" rx="3" fill="#fff" stroke="#c3cad2"/>
+      ${txt(0, -8, 'I', 10, '#2b2f35', 'middle', 'font-weight="700"')}${txt(0, 17, 'O', 10, '#2b2f35', 'middle', 'font-weight="700"')}</g>
+      <circle class="nd" cx="0" cy="-29" r="2" fill="#ff8a3d" opacity="0"/>`;
+    },
+    dyn2d(g, c) { const on = c.props.on; q(g, '.rk').setAttribute('y', on ? -22 : 0); q(g, '.nd').setAttribute('opacity', on ? 1 : 0); }
+  },
+  sw2: {
+    tab: 'ac', name: 'Công tắc 2 chiều', sub: 'Mạch cầu thang', w: 68, h: 96, props: { pos: 1 },
+    pins: [{ n: 'C', x: 0, y: -46, l: 'C' }, { n: '1', x: -16, y: 46, l: '1' }, { n: '2', x: 16, y: 46, l: '2' }],
+    svg() {
+      return `<rect x="-32" y="-36" width="64" height="72" rx="7" fill="#f3f4f6" stroke="#b4bcc6" stroke-width="1.5"/>
+      <path class="lk" d="M0,-24 L-12,14" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-24" r="3" fill="#555"/><circle cx="-12" cy="16" r="3" fill="#555"/><circle cx="12" cy="16" r="3" fill="#555"/>
+      <g data-act="toggle" style="cursor:pointer"><rect x="-30" y="-34" width="60" height="68" rx="6" fill="#000" opacity="0"/></g>
+      ${txt(0, 30, '2 CHIỀU', 7, '#7c8794')}`;
+    },
+    dyn2d(g, c) { q(g, '.lk').setAttribute('d', c.props.pos === 1 ? 'M0,-24 L-12,14' : 'M0,-24 L12,14'); }
+  },
+  term: {
+    tab: 'ac', name: 'Cầu đấu nối 4 cổng', sub: '4 cổng thông nhau', w: 112, h: 52,
+    pins: [{ n: '1', x: -39, y: -24, l: '' }, { n: '2', x: -13, y: -24, l: '' }, { n: '3', x: 13, y: -24, l: '' }, { n: '4', x: 39, y: -24, l: '' }],
+    svg() {
+      let s = `<rect x="-54" y="-16" width="108" height="34" rx="4" fill="#3a4049" stroke="#555e69"/><rect x="-50" y="2" width="100" height="6" rx="2" fill="#c9a227" opacity=".85"/>`;
+      [-39, -13, 13, 39].forEach(x => s += `<circle cx="${x}" cy="-4" r="7" fill="#b9a46a" stroke="#7c6a37"/><path d="M${x - 4},-4 h8" stroke="#5a4a20" stroke-width="2"/>`);
+      return s + txt(0, 15, '', 6, '#222');
+    }
+  },
+  bulb: {
+    tab: 'ac', name: 'Bóng đèn 15W', sub: 'Tải 15W', w: 76, h: 104, props: { watt: 15 },
+    pins: [{ n: 'L', x: -14, y: 50 }, { n: 'N', x: 14, y: 50 }],
+    svg() {
+      return `<circle class="glow" cx="0" cy="-18" r="52" fill="#ffd36b" opacity="0" filter="url(#blur2)"/>
+      <path d="M-14,30 V44 M14,30 V44" stroke="#8d97a3" stroke-width="2.4"/>
+      <rect x="-14" y="10" width="28" height="22" rx="3" fill="#b8bec6" stroke="#7d858f"/><path d="M-14,16 h28 M-14,22 h28 M-14,28 h28" stroke="#8d949d"/>
+      <path class="gl" d="M-11,10 C-30,-4 -30,-46 0,-46 C30,-46 30,-4 11,10 Z" fill="#fff6d8" opacity=".25" stroke="#d6dbe1" stroke-width="1.5"/>
+      <path d="M-11,10 C-30,-4 -30,-46 0,-46 C30,-46 30,-4 11,10 Z" fill="url(#glass)"/>
+      <path class="fil" d="M-6,6 V-16 l3,-6 l3,6 l3,-6 l3,6 V6" fill="none" stroke="#8a6d3b" stroke-width="1.6"/>
+      ${txt(0, -52, '15W', 8, '#9fb0c3')}`;
+    },
+    dyn2d(g, c, v) { const r = v ? v.r : 0; q(g, '.glow').setAttribute('opacity', Math.min(1, r) * .95); q(g, '.gl').setAttribute('opacity', .25 + .75 * Math.min(1, r)); q(g, '.gl').setAttribute('fill', r > .05 ? '#fff1b8' : '#fff6d8'); q(g, '.fil').setAttribute('stroke', r > .05 ? '#fff4c0' : '#8a6d3b'); }
+  },
+  fan: {
+    tab: 'ac', name: 'Quạt điện 65W', sub: 'Cánh quay khi có điện', w: 112, h: 144, props: { watt: 65 },
+    pins: [{ n: 'L', x: -14, y: 70 }, { n: 'N', x: 14, y: 70 }],
+    svg() {
+      return `<rect x="-36" y="48" width="72" height="14" rx="6" fill="#3b4350"/><rect x="-5" y="18" width="10" height="32" fill="#58616e"/>
+      <path d="M-14,60 V66 M14,60 V66" stroke="#8d97a3" stroke-width="2.4"/>
+      <circle cx="0" cy="-16" r="46" fill="#1b2027" stroke="#6b7684" stroke-width="2.5"/>
+      <g class="bl" transform="rotate(0 0 -16)"><ellipse cx="0" cy="-38" rx="11" ry="20" fill="#5fa8ff" opacity=".9"/><ellipse cx="0" cy="-38" rx="11" ry="20" fill="#5fa8ff" opacity=".9" transform="rotate(120 0 -16)"/><ellipse cx="0" cy="-38" rx="11" ry="20" fill="#5fa8ff" opacity=".9" transform="rotate(240 0 -16)"/></g>
+      <circle cx="0" cy="-16" r="10" fill="#c8ced6" stroke="#8a929b"/>
+      <circle cx="0" cy="-16" r="46" fill="none" stroke="#6b7684" stroke-width="1" stroke-dasharray="3 5"/>
+      ${txt(0, 42, '65W', 8, '#9fb0c3')}`;
+    },
+    dyn2d(g, c) { q(g, '.bl').setAttribute('transform', `rotate(${(c._ang || 0) % 360} 0 -16)`); }
+  },
+  heater: {
+    tab: 'ac', name: 'Bình nóng lạnh 2000W', sub: 'Vỏ kim loại – cần PE', w: 100, h: 156, props: { watt: 2000 }, metal: true,
+    pins: [{ n: 'L', x: -26, y: 76 }, { n: 'N', x: 0, y: 76 }, { n: 'PE', x: 26, y: 76 }],
+    svg() {
+      return `<path d="M-26,60 V70 M0,60 V70 M26,60 V70" stroke="#8d97a3" stroke-width="2.4"/>
+      <rect x="-42" y="-64" width="84" height="126" rx="30" fill="#eef1f4" stroke="#aab3bd" stroke-width="1.5"/>
+      <rect x="-42" y="-20" width="84" height="8" fill="#2f8bff" opacity=".8"/>
+      <rect x="-18" y="8" width="36" height="22" rx="3" fill="#0b0f14"/>${txt(0, 23, '25°C', 9, '#ff8a3d', 'middle', 'class="ht"')}
+      <circle class="hl" cx="0" cy="42" r="4" fill="#4b5563"/>${txt(0, -36, '2000W', 9, '#4b5563', 'middle', 'font-weight="700"')}
+      ${warnBadge(38, -60)}`;
+    },
+    dyn2d(g, c, v) { const on = v && v.r > .05; q(g, '.hl').setAttribute('fill', on ? '#ff4d4f' : '#4b5563'); q(g, '.ht').textContent = Math.round(c._temp ?? 25) + '°C'; q(g, '.wb').style.display = v && v.noPE ? '' : 'none'; }
+  },
+  socket: {
+    tab: 'ac', name: 'Ổ cắm 3 chấu', sub: 'Cắm/rút tải 1200W', w: 88, h: 132, props: { plugged: false, watt: 1200 }, metal: true,
+    pins: [{ n: 'L', x: -22, y: -52 }, { n: 'N', x: 0, y: -52 }, { n: 'PE', x: 22, y: -52 }],
+    svg() {
+      return `<path d="M-22,-48 V-38 M0,-48 V-38 M22,-48 V-38" stroke="#8d97a3" stroke-width="2.4"/>
+      <g data-act="plug" style="cursor:pointer"><rect x="-38" y="-38" width="76" height="76" rx="9" fill="#f3f4f6" stroke="#b4bcc6" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="26" fill="#e4e7eb" stroke="#c4cbd3"/><rect x="-14" y="-5" width="6" height="10" rx="3" fill="#2b2f35"/><rect x="8" y="-5" width="6" height="10" rx="3" fill="#2b2f35"/><rect x="-3" y="-20" width="6" height="8" rx="1" fill="#6c7480"/>
+      <g class="pl" style="display:none"><rect x="-22" y="-16" width="44" height="34" rx="8" fill="#2b2f35" stroke="#111"/><rect x="-5" y="18" width="10" height="26" fill="#2b2f35"/><circle class="pled" cx="0" cy="0" r="4" fill="#552"/>${txt(0, 58, 'Tải 1200W', 8.5, '#ffb37a')}</g></g>
+      ${warnBadge(34, -34)}`;
+    },
+    dyn2d(g, c, v) { q(g, '.pl').style.display = c.props.plugged ? '' : 'none'; q(g, '.pled').setAttribute('fill', v && v.r > .05 ? '#ffb020' : '#552'); q(g, '.wb').style.display = v && v.noPE ? '' : 'none'; }
+  },
+  bell: {
+    tab: 'ac', name: 'Chuông cửa 220V', sub: 'Ding-Dong', w: 76, h: 84, props: { watt: 10 },
+    pins: [{ n: 'L', x: -12, y: 42 }, { n: 'N', x: 12, y: 42 }],
+    svg() {
+      return `<path d="M-12,26 V36 M12,26 V36" stroke="#8d97a3" stroke-width="2.4"/>
+      <g class="wv" opacity="0"><path d="M34,-22 a22,22 0 0 1 0,30" fill="none" stroke="#ffd60a" stroke-width="2.5"/><path d="M-34,-22 a22,22 0 0 0 0,30" fill="none" stroke="#ffd60a" stroke-width="2.5"/></g>
+      <rect x="-30" y="-30" width="60" height="58" rx="8" fill="#f1ede4" stroke="#b9b09d" stroke-width="1.5"/>
+      <g class="bd"><path d="M-14,6 C-14,-22 14,-22 14,6 L18,12 H-18 Z" fill="#d4a637" stroke="#8d6b1d"/><circle cx="0" cy="15" r="3.5" fill="#8d6b1d"/></g>
+      ${txt(0, -35, 'Ding-Dong', 8, '#9fb0c3')}`;
+    },
+    dyn2d(g, c, v, t) { const r = c._ring > 0; q(g, '.wv').setAttribute('opacity', r ? .5 + .5 * Math.sin(t / 50) : 0); q(g, '.bd').setAttribute('transform', r ? `rotate(${Math.sin(t / 25) * 8} 0 -14)` : ''); }
+  },
+  bellbtn: {
+    tab: 'ac', name: 'Nút bấm chuông', sub: 'Nhấn giữ', w: 52, h: 80,
+    pins: [{ n: '1', x: 0, y: -40, l: '1' }, { n: '2', x: 0, y: 40, l: '2' }],
+    svg() {
+      return `<rect x="-22" y="-30" width="44" height="60" rx="7" fill="#f3f4f6" stroke="#b4bcc6" stroke-width="1.5"/>
+      <g data-act="press" style="cursor:pointer"><circle cx="0" cy="0" r="13" fill="#d9dde2" stroke="#9aa3ad"/><circle class="cap" cx="0" cy="0" r="9" fill="#ffb020" stroke="#b87a00"/></g>
+      ${txt(0, 24, 'BELL', 7, '#7c8794')}`;
+    },
+    dyn2d(g, c) { q(g, '.cap').setAttribute('r', c.props.pressed ? 7 : 9); }
+  }
+};
+for (const [t, d] of Object.entries(DEF)) { d.type = t; d.pinMap = {}; d.pins.forEach(p => d.pinMap[p.n] = p); }
+const PALETTE = {
+  esp: [['Bo mạch', ['esp32']], ['Linh kiện', ['led', 'resistor', 'button', 'pot', 'buzzer']], ['Cơ cấu & hiển thị', ['servo', 'dht22', 'oled']]],
+  ac: [['Nguồn & bảo vệ', ['src', 'mcb']], ['Đóng cắt & đấu nối', ['sw1', 'sw2', 'bellbtn', 'term']], ['Thiết bị tải', ['bulb', 'fan', 'heater', 'socket', 'bell']]]
+};
+function q(g, sel) { g._c ||= {}; return g._c[sel] ??= g.querySelector(sel); }
+function pinPos(c, pn) { const p = DEF[c.type].pinMap[pn]; if (!p) return [c.x, c.y]; const [x, y] = rotP(p.x, p.y, c.rot); return [c.x + x, c.y + y]; }
+function pinDir(c, pn) {
+  const d = DEF[c.type], p = d.pinMap[pn]; if (!p) return [0, 1];
+  const v = p.d || (Math.abs(p.x) / d.w > Math.abs(p.y) / d.h ? [Math.sign(p.x), 0] : [0, Math.sign(p.y) || 1]);
+  return rotP(v[0], v[1], c.rot);
+}
+const acRole = pn => ({ L: 'L', Lin: 'L', Lout: 'L', N: 'N', Nin: 'N', Nout: 'N', PE: 'PE' }[pn] || null);
+const ROLEC = { L: '#e0412f', N: '#2f6fe8', PE: '#3aa64a' };
+// ---------- global state ----------
+const S = {
+  tab: 'esp', view: '2d', sel: null, tester: false, wiring: null,
+  boards: { esp: { comps: [], wires: [], code: '' }, ac: { comps: [], wires: [] } },
+  cam: { esp: null, ac: null },
+  ver: 0 // structure version (for 3D rebuild)
+};
+const B = () => S.boards[S.tab];
+const byId = (id, b = B()) => b.comps.find(c => c.id === id);
+let sparks = []; // {x,y,t0,tab}
+function bump() { S.ver++; acDirty = true; save(); }
+
+// ---------- audio (Web Audio API) ----------
+const AU = {
+  ctx: null, bz: new Map(),
+  init() {
+    try { if (!this.ctx) { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.m = this.ctx.createGain(); this.m.gain.value = .55; this.m.connect(this.ctx.destination); } if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { }
+  },
+  ok() { return this.ctx && this.ctx.state === 'running'; },
+  tone(id, f) { // continuous buzzer tone, f=0 stops
+    if (!this.ok()) return; let o = this.bz.get(id);
+    if (!f) { if (o) { o.g.gain.setTargetAtTime(0, this.ctx.currentTime, .01); o.o.stop(this.ctx.currentTime + .08); this.bz.delete(id); } return; }
+    if (!o) { const os = this.ctx.createOscillator(), g = this.ctx.createGain(); os.type = 'square'; g.gain.value = 0; os.connect(g); g.connect(this.m); os.start(); g.gain.setTargetAtTime(.07, this.ctx.currentTime, .005); o = { o: os, g, f: 0 }; this.bz.set(id, o); }
+    if (o.f !== f) { o.o.frequency.setValueAtTime(f, this.ctx.currentTime); o.f = f; }
+  },
+  stopAll() { for (const id of [...this.bz.keys()]) this.tone(id, 0); },
+  note(f, t0, dur, type = 'sine', vol = .25) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur);
+    o.connect(g); g.connect(this.m); o.start(t0); o.stop(t0 + dur + .05);
+  },
+  dingDong() { if (!this.ok()) return; const t = this.ctx.currentTime; [[659.3, 0], [523.3, .5]].forEach(([f, d]) => { this.note(f, t + d, 1.4, 'sine', .32); this.note(f * 2, t + d, .6, 'sine', .08); this.note(f * 3.01, t + d, .3, 'triangle', .04); }); },
+  noise(dur, freq, q, vol, t0) {
+    const c = this.ctx, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .25 ? 1 : .35) * Math.pow(1 - i / n, 1.5);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(this.m); s.start(t0);
+  },
+  spark() { if (!this.ok()) return; const t = this.ctx.currentTime; this.noise(.45, 2600, .8, 1.1, t); this.noise(.25, 700, 1, .9, t + .02); for (let i = 0; i < 6; i++) this.noise(.04, 4000, 2, .8, t + .05 + Math.random() * .4); this.note(70, t, .3, 'sawtooth', .25); },
+  alarm() { if (!this.ok()) return; const t = this.ctx.currentTime + .5; for (let i = 0; i < 3; i++) this.note(1046, t + i * .22, .14, 'square', .06); },
+  click() { if (!this.ok()) return; this.noise(.03, 3500, 1.5, .35, this.ctx.currentTime); }
+};
+
+// ---------- notifications & serial ----------
+function toast(title, msg, kind = 'bad', ms = 6000) {
+  const el = document.createElement('div'); el.className = 'toast ' + kind; el.innerHTML = `<b>${esc(title)}</b>${esc(msg)}`;
+  $('#toasts').prepend(el); while ($('#toasts').children.length > 4) $('#toasts').lastChild.remove();
+  setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = 0; setTimeout(() => el.remove(), 400); }, ms);
+}
+const SER = { lines: [], cur: '' };
+function serialOut(s, cls) {
+  const el = $('#serial');
+  if (cls) { serFlush(); const d = document.createElement('div'); d.className = cls; d.textContent = s; el.appendChild(d); }
+  else {
+    const parts = String(s).split('\n');
+    SER.cur += parts[0];
+    for (let i = 1; i < parts.length; i++) { const d = document.createElement('div'); d.textContent = SER.cur; el.insertBefore(d, SER.curEl || null); SER.cur = parts[i]; }
+    if (!SER.curEl) { SER.curEl = document.createElement('div'); el.appendChild(SER.curEl); }
+    el.appendChild(SER.curEl); SER.curEl.textContent = SER.cur;
+  }
+  while (el.childElementCount > 600) el.firstChild.remove();
+  if ($('#autoscroll').checked) el.scrollTop = el.scrollHeight;
+}
+function serFlush() { if (SER.curEl) { if (!SER.cur) SER.curEl.remove(); SER.curEl = null; SER.cur = ''; } }
+
+// ---------- ESP32 runtime ----------
+const RT = { running: false, gp: {}, servos: [], ledc: {}, tones: {}, ints: [], t0: 0, token: null, rx: '', oledURL: '', oledVer: 0, oledOn: false, warned: {} };
+const oledCv = document.createElement('canvas'); oledCv.width = 128; oledCv.height = 64;
+const fbCv = document.createElement('canvas'); fbCv.width = 128; fbCv.height = 64;
+const fbx = fbCv.getContext('2d'), ovx = oledCv.getContext('2d');
+fbx.fillStyle = '#000'; fbx.fillRect(0, 0, 128, 64); ovx.fillStyle = '#000'; ovx.fillRect(0, 0, 128, 64);
+const gps = g => RT.gp[g] || (RT.gp[g] = { mode: 'IN', v: 0, pwm: null });
+const STOP = { stop: true };
+
+function transpile(src) {
+  // 1) strip comments, protect string literals
+  const strs = []; let s = ''; let i = 0;
+  while (i < src.length) {
+    const ch = src[i], nx = src[i + 1];
+    if (ch === '/' && nx === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (ch === '/' && nx === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') s += '\n'; i++; } i += 2; continue; }
+    if (ch === '"' || ch === "'") { let j = i + 1; while (j < src.length && src[j] !== ch && src[j] !== '\n') { if (src[j] === '\\') j++; j++; } strs.push(src.slice(i, j + 1)); s += '__S' + (strs.length - 1) + '__'; i = j + 1; continue; }
+    s += ch; i++;
+  }
+  const T = '(?:unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|long\\s+long|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|size_t|boolean|double|String|float|long|bool|byte|char|void|int)';
+  s = s.replace(/^\s*#\s*include.*$/gm, '').replace(/^\s*#\s*(ifndef|ifdef|endif|pragma|undef|if|else).*$/gm, '');
+  s = s.replace(/^\s*#\s*define\s+(\w+)\s+(.+)$/gm, 'const $1 = $2;').replace(/^\s*#\s*define\s+(\w+)\s*$/gm, 'const $1 = 1;');
+  s = s.replace(/\b(?:volatile|static|inline|IRAM_ATTR|ICACHE_RAM_ATTR|PROGMEM)\b\s*/g, '');
+  s = s.replace(/\bF\(\s*(__S\d+__)\s*\)/g, '$1');
+  s = s.replace(/sizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+  s = s.replace(/([(,=]\s*)&(?=[A-Za-z_])/g, '$1');
+  // prototypes
+  s = s.replace(new RegExp(`(?:const\\s+)?\\b${T}\\s*\\*?\\s+(\\w+)\\s*\\([^(){};]*\\)\\s*;`, 'g'), (m, n) => ['setup', 'loop'].includes(n) || /=/.test(m) ? m : '');
+  // function definitions
+  const fns = [];
+  s = s.replace(new RegExp(`(?:const\\s+)?\\b${T}\\s*[*&]?\\s+(\\w+)\\s*\\(([^()]*)\\)\\s*\\{`, 'g'), (m, n, p) => {
+    if (['if', 'while', 'for', 'switch'].includes(n)) return m;
+    fns.push(n);
+    const ps = p.split(',').map(x => x.trim()).filter(x => x && x !== 'void').map(x => { x = x.replace(/=.*/, '').trim(); const mm = x.match(/(\w+)\s*(\[\s*\])?$/); return mm ? mm[1] : x; });
+    return `async function ${n}(${ps.join(', ')}) {`;
+  });
+  // library objects
+  s = s.replace(/\b(Servo)\s+([\w\s,\[\]]+);/g, (m, t, names) => 'let ' + names.split(',').map(n => n.trim()).map(n => { const a = n.match(/(\w+)\s*\[\s*(\d+)\s*\]/); return a ? `${a[1]} = Array.from({length:${a[2]}},()=>new __Servo())` : `${n} = new __Servo()`; }).join(', ') + ';');
+  s = s.replace(/\b(DHT|Adafruit_SSD1306|LiquidCrystal_I2C)\s+(\w+)\s*(?:\(([^;]*)\))?\s*;/g, (m, t, n, a) => `let ${n} = new __${t === 'DHT' ? 'DHT' : 'OLED'}(${a || ''});`);
+  // casts
+  s = s.replace(/\(\s*(?:int|long|unsigned\s+long|byte|uint8_t|uint16_t|uint32_t|int16_t)\s*\)\s*(\([^()]*\)|[\w.]+(?:\([^()]*\))?)/g, 'Math.trunc($1)');
+  s = s.replace(/\(\s*(?:float|double|bool|char|String)\s*\)\s*/g, '');
+  // declarations without initialiser -> default 0 / ""
+  s = s.replace(new RegExp(`(?:const\\s+)?\\b(${T})\\s+((?:\\w+\\s*,\\s*)*\\w+)\\s*;`, 'g'), (m, t, names) => 'let ' + names.split(',').map(n => n.trim() + (t === 'String' ? ' = ""' : ' = 0')).join(', ') + ';');
+  // remaining typed declarations
+  s = s.replace(new RegExp(`\\b(const\\s+)?${T}\\b\\s*[*&]?\\s*(?=[A-Za-z_])`, 'g'), (m, c) => c ? 'const ' : 'let ');
+  s = s.replace(/\b(let|const)\s+(\w+)\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}/g, '$1 $2 = [$3]');
+  s = s.replace(/\b(let|const)\s+(\w+)\s*\[\s*([^\]]+)\]\s*;/g, '$1 $2 = new Array($3).fill(0);');
+  s = s.replace(/\.length\s*\(\s*\)/g, '.length');
+  // make user functions awaited
+  for (const n of fns) s = s.replace(new RegExp(`(?<![\\w.])(?<!function\\s)${n}\\s*\\(`, 'g'), `await ${n}(`);
+  s = s.replace(/(?<![\w.])delay\s*\(/g, 'await __delay(').replace(/(?<![\w.])delayMicroseconds\s*\(/g, 'await __delayUs(');
+  // yield inside loops so the page never freezes
+  s = injectTicks(s);
+  s = s.replace(/__S(\d+)__/g, (m, k) => strs[+k]);
+  return { js: s, fns };
+}
+function injectTicks(s) {
+  let out = '', i = 0; const re = /\b(while|for)\s*\(|\bdo\s*\{/g; let m;
+  while ((m = re.exec(s))) {
+    if (m[0].startsWith('do')) { const k = m.index + m[0].length; out += s.slice(i, k) + ' await __tick();'; i = k; continue; }
+    const before = s.slice(0, m.index).replace(/\s+$/, '');
+    let j = m.index + m[0].length, depth = 1;
+    while (j < s.length && depth) { if (s[j] === '(') depth++; else if (s[j] === ')') depth--; j++; }
+    let k = j; while (k < s.length && /\s/.test(s[k])) k++;
+    if (s[k] === '{') { out += s.slice(i, k + 1) + ' await __tick();'; i = k + 1; re.lastIndex = k + 1; }
+    else if (s[k] === ';' && !(m[1] === 'while' && before.endsWith('}'))) { out += s.slice(i, k) + '{ await __tick(); }'; i = k + 1; re.lastIndex = k + 1; }
+    else { re.lastIndex = j; }
+  }
+  return out + s.slice(i);
+}
+String.prototype.toInt ??= function () { return parseInt(this) || 0; };
+String.prototype.toFloat ??= function () { return parseFloat(this) || 0; };
+String.prototype.equals ??= function (o) { return this == o; };
+String.prototype.c_str ??= function () { return String(this); };
+
+function fmtNum(v, f) {
+  if (typeof v === 'boolean') return v ? '1' : '0';
+  if (typeof v !== 'number') return String(v);
+  if (f === 16) return Math.trunc(v).toString(16).toUpperCase();
+  if (f === 2) return Math.trunc(v).toString(2);
+  if (f === 8) return Math.trunc(v).toString(8);
+  if (Number.isNaN(v)) return 'nan';
+  if (f != null && f !== 10) return v.toFixed(f);
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+}
+function buildAPI(token) {
+  const tick = { n: 0 };
+  const pend = new Set();
+  token.kill = () => { for (const r of pend) r(); pend.clear(); };
+  const __delay = ms => new Promise((res, rej) => { if (token.stop) return rej(STOP); const t = setTimeout(() => { pend.delete(k); res(); }, Math.max(0, +ms || 0)); const k = () => { clearTimeout(t); rej(STOP); }; pend.add(k); });
+  const API = {
+    __delay, __delayUs: us => __delay((+us || 0) / 1000),
+    __tick: async () => { if (token.stop) throw STOP; if (++tick.n % 300 === 0) await __delay(0); },
+    HIGH: 1, LOW: 0, OUTPUT: 'OUT', INPUT: 'IN', INPUT_PULLUP: 'PU', INPUT_PULLDOWN: 'PD', LED_BUILTIN: 2,
+    RISING: 1, FALLING: 2, CHANGE: 3, DEC: 10, HEX: 16, BIN: 2, OCT: 8, PI: Math.PI, DHT22: 22, DHT11: 11,
+    SSD1306_SWITCHCAPVCC: 2, SSD1306_WHITE: 1, SSD1306_BLACK: 0, SSD1306_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2,
+    pinMode(p, m) { const s = gps(+p); s.mode = m; if (m !== 'OUT') { s.pwm = null; } markESP(); },
+    digitalWrite(p, v) { const s = gps(+p); if (s.mode !== 'OUT') s.mode = 'OUT'; s.v = v ? 1 : 0; s.pwm = null; markESP(); },
+    digitalRead: p => espDigitalRead(+p),
+    analogRead: p => espAnalogRead(+p),
+    analogReadMilliVolts: p => Math.round(espAnalogRead(+p) / 4095 * 3300),
+    analogWrite(p, v) { const s = gps(+p); s.mode = 'OUT'; s.pwm = clamp(+v, 0, 255); s.v = s.pwm > 0 ? 1 : 0; markESP(); },
+    ledcSetup() { }, ledcAttachPin(p, ch) { RT.ledc[ch] = +p; }, ledcAttach(p) { RT.ledc['p' + p] = +p; return true; },
+    ledcWrite(ch, d) { const p = RT.ledc[ch] ?? RT.ledc['p' + ch] ?? ch; API.analogWrite(p, clamp(d, 0, 255)); },
+    tone(p, f, d) { RT.tones[+p] = +f; markESP(); if (d) setTimeout(() => { if (RT.tones[+p] === +f) { delete RT.tones[+p]; markESP(); } }, d); },
+    noTone(p) { delete RT.tones[+p]; markESP(); },
+    millis: () => Math.floor(performance.now() - RT.t0), micros: () => Math.floor((performance.now() - RT.t0) * 1000),
+    map: (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a) + c),
+    constrain: clamp, min: Math.min, max: Math.max, abs: Math.abs, pow: Math.pow, sqrt: Math.sqrt, sq: x => x * x, sin: Math.sin, cos: Math.cos, tan: Math.tan, round: Math.round, floor: Math.floor, ceil: Math.ceil,
+    random: (a, b) => b === undefined ? Math.floor(Math.random() * a) : Math.floor(a + Math.random() * (b - a)), randomSeed() { },
+    isnan: Number.isNaN, isinf: v => !Number.isFinite(v) && !Number.isNaN(v),
+    digitalPinToInterrupt: p => +p,
+    attachInterrupt(p, fn, mode) { RT.ints.push({ p: +p, fn, mode, last: espDigitalRead(+p) }); },
+    detachInterrupt(p) { RT.ints = RT.ints.filter(x => x.p !== +p); },
+    String: (v, d) => v === undefined ? '' : fmtNum(v, d), F: x => x,
+    Wire: { begin() { }, setClock() { } },
+    Serial: {
+      begin() { }, end() { }, flush() { },
+      print: (v, f) => serialOut(fmtNum(v, f)), println: (v = '', f) => serialOut(fmtNum(v, f) + '\n'),
+      printf: (fmt, ...a) => serialOut(String(fmt).replace(/%(-?\d*)(?:\.(\d+))?([difsuxXc%])/g, (m, w, p, t) => { if (t === '%') return '%'; const v = a.shift(); let r = t === 'f' ? (+v).toFixed(p ?? 6) : t === 'x' ? (+v).toString(16) : t === 'X' ? (+v).toString(16).toUpperCase() : t === 'c' ? String.fromCharCode(v) : (t === 'd' || t === 'i' || t === 'u') ? String(Math.trunc(v)) : String(v); return w ? r.padStart(+w) : r; })),
+      write: v => serialOut(typeof v === 'number' ? String.fromCharCode(v) : v),
+      available: () => RT.rx.length,
+      read: () => { if (!RT.rx.length) return -1; const c = RT.rx.charCodeAt(0); RT.rx = RT.rx.slice(1); return c; },
+      peek: () => RT.rx.length ? RT.rx.charCodeAt(0) : -1,
+      readString: () => { const r = RT.rx; RT.rx = ''; return r; },
+      readStringUntil: ch => { const c = typeof ch === 'number' ? String.fromCharCode(ch) : ch; const k = RT.rx.indexOf(c); const r = k < 0 ? RT.rx : RT.rx.slice(0, k); RT.rx = k < 0 ? '' : RT.rx.slice(k + 1); return r; },
+      parseInt: () => { const m = RT.rx.match(/-?\d+/); if (!m) return 0; RT.rx = RT.rx.slice(m.index + m[0].length); return +m[0]; },
+      parseFloat: () => { const m = RT.rx.match(/-?\d+(\.\d+)?/); if (!m) return 0; RT.rx = RT.rx.slice(m.index + m[0].length); return +m[0]; },
+      setTimeout() { }
+    },
+    __Servo: class { constructor() { this.pin = -1; this.a = 90; } attach(p) { this.pin = +p; if (!RT.servos.includes(this)) RT.servos.push(this); markESP(); return 1; } detach() { this.pin = -1; } attached() { return this.pin >= 0; } write(a) { this.a = clamp(+a, 0, 180); markESP(); } writeMicroseconds(u) { this.write((u - 544) / (2400 - 544) * 180); } read() { return Math.round(this.a); } setPeriodHertz() { } },
+    __DHT: class {
+      constructor(p) { this.pin = +p; } begin() { }
+      _d() { return espFindDHT(this.pin); }
+      readTemperature(f) { const d = this._d(); if (!d) return NaN; const t = +d.props.temp + (Math.random() - .5) * .1; return f ? t * 1.8 + 32 : Math.round(t * 10) / 10; }
+      readHumidity() { const d = this._d(); if (!d) return NaN; return Math.round((+d.props.hum + (Math.random() - .5) * .4) * 10) / 10; }
+      computeHeatIndex(t, h) { return t; }
+    },
+    __OLED: class {
+      constructor() { this.x = 0; this.y = 0; this.sz = 1; this.col = 1; this.ok = false; }
+      begin() { this.ok = espOledLinked(); if (!this.ok) serialOut('[ElectroLab] Không tìm thấy OLED 0x3C – kiểm tra SDA→GPIO21, SCL→GPIO22, VCC, GND', 'w'); return this.ok; }
+      clearDisplay() { fbx.fillStyle = '#000'; fbx.fillRect(0, 0, 128, 64); this.x = this.y = 0; }
+      display() { ovx.drawImage(fbCv, 0, 0); RT.oledURL = oledCv.toDataURL(); RT.oledVer++; RT.oledOn = true; }
+      setTextSize(s) { this.sz = Math.max(1, +s || 1); } setTextColor(c) { this.col = c; } setCursor(x, y) { this.x = +x; this.y = +y; }
+      setTextWrap() { } setRotation() { } dim() { } invertDisplay() { } cp437() { } setFont() { } width() { return 128; } height() { return 64; }
+      _c(c) { return c === 0 ? '#000' : '#e8f6ff'; }
+      print(v, f) {
+        const s = fmtNum(v, f); fbx.font = `${8 * this.sz}px "JetBrains Mono",monospace`; fbx.textBaseline = 'top'; fbx.fillStyle = this._c(this.col);
+        for (const ch of s) {
+          if (ch === '\n') { this.x = 0; this.y += 8 * this.sz; continue; }
+          if (this.x + 6 * this.sz > 128) { this.x = 0; this.y += 8 * this.sz; }
+          fbx.fillText(ch, this.x, this.y); this.x += 6 * this.sz;
+        }
+      }
+      println(v = '', f) { this.print(fmtNum(v, f) + '\n'); }
+      drawPixel(x, y, c = 1) { fbx.fillStyle = this._c(c); fbx.fillRect(x, y, 1, 1); }
+      drawLine(a, b, c, d, k = 1) { fbx.strokeStyle = this._c(k); fbx.lineWidth = 1; fbx.beginPath(); fbx.moveTo(a + .5, b + .5); fbx.lineTo(c + .5, d + .5); fbx.stroke(); }
+      drawFastHLine(x, y, w, c = 1) { this.fillRect(x, y, w, 1, c); } drawFastVLine(x, y, h, c = 1) { this.fillRect(x, y, 1, h, c); }
+      drawRect(x, y, w, h, c = 1) { fbx.strokeStyle = this._c(c); fbx.lineWidth = 1; fbx.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+      fillRect(x, y, w, h, c = 1) { fbx.fillStyle = this._c(c); fbx.fillRect(x, y, w, h); }
+      drawRoundRect(x, y, w, h, r, c = 1) { this.drawRect(x, y, w, h, c); } fillRoundRect(x, y, w, h, r, c = 1) { this.fillRect(x, y, w, h, c); }
+      drawCircle(x, y, r, c = 1) { fbx.strokeStyle = this._c(c); fbx.beginPath(); fbx.arc(x, y, r, 0, 7); fbx.stroke(); }
+      fillCircle(x, y, r, c = 1) { fbx.fillStyle = this._c(c); fbx.beginPath(); fbx.arc(x, y, r, 0, 7); fbx.fill(); }
+      drawTriangle(a, b, c, d, e, f, k = 1) { fbx.strokeStyle = this._c(k); fbx.beginPath(); fbx.moveTo(a, b); fbx.lineTo(c, d); fbx.lineTo(e, f); fbx.closePath(); fbx.stroke(); }
+      fillTriangle(a, b, c, d, e, f, k = 1) { fbx.fillStyle = this._c(k); fbx.beginPath(); fbx.moveTo(a, b); fbx.lineTo(c, d); fbx.lineTo(e, f); fbx.closePath(); fbx.fill(); }
+      // LiquidCrystal_I2C-style helpers (best effort)
+      init() { this.begin(); } backlight() { } clear() { this.clearDisplay(); this.display(); }
+    }
+  };
+  return API;
+}
+async function espRun() {
+  espStop(true);
+  AU.init();
+  const code = $('#code').value;
+  let tr;
+  try { tr = transpile(code); } catch (e) { serialOut('Lỗi tiền xử lý: ' + e.message, 'e'); return; }
+  const token = { stop: false };
+  const API = buildAPI(token);
+  const names = Object.keys(API);
+  const AsyncFn = Object.getPrototypeOf(async function () { }).constructor;
+  let fn;
+  try { fn = new AsyncFn(...names, '{\n' + tr.js + '\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
+  catch (e) { serialOut('✖ Lỗi biên dịch: ' + e.message, 'e'); serialOut('  (Trình mô phỏng hỗ trợ tập con Arduino C++ phổ biến: biến, hàm, if/for/while/switch, mảng, String, Serial, GPIO, PWM, Servo, DHT, SSD1306.)', 'w'); return; }
+  RT.gp = {}; RT.servos = []; RT.ledc = {}; RT.tones = {}; RT.ints = []; RT.t0 = performance.now(); RT.token = token; RT.running = true; RT.warned = {};
+  RT.oledOn = false; fbx.fillStyle = '#000'; fbx.fillRect(0, 0, 128, 64); RT.oledURL = '';
+  setRunUI(true);
+  serialOut('─── ets Jun  8 2016 · rst:0x1 (POWERON_RESET) · ElectroLab ESP32 sim ───', 's');
+  try {
+    const { setup, loop } = await fn(...names.map(n => API[n]));
+    if (setup) await setup();
+    if (!loop) serialOut('Lưu ý: không có hàm loop().', 'w');
+    while (!token.stop && loop) { await loop(); await API.__delay(0); }
+  } catch (e) {
+    if (e !== STOP) { serialOut('✖ Lỗi thực thi: ' + (e && e.message || e), 'e'); espStop(); }
+  }
+}
+function espStop(silent) {
+  if (RT.token) { RT.token.stop = true; RT.token.kill?.(); }
+  const was = RT.running; RT.running = false; RT.gp = {}; RT.tones = {}; RT.ints = []; RT.oledOn = false; RT.token = null;
+  AU.stopAll(); setRunUI(false); markESP();
+  if (was && !silent) { serFlush(); serialOut('■ Đã dừng mô phỏng.', 's'); }
+}
+let espDirty = true; const markESP = () => { espDirty = true; };
+
+// ---------- ESP32 circuit analysis ----------
+let EN = null; // cached nets
+function espNets() {
+  const b = S.boards.esp; const strong = new UF(), ext = new UF(); const nodes = [];
+  for (const c of b.comps) for (const p of DEF[c.type].pins) { const k = K(c.id, p.n); nodes.push(k); strong.f(k); ext.f(k); }
+  for (const w of b.wires) { strong.u(w.a, w.b); ext.u(w.a, w.b); }
+  for (const c of b.comps) {
+    if (c.type === 'esp32') { strong.u(K(c.id, 'GND'), K(c.id, 'GND2')); ext.u(K(c.id, 'GND'), K(c.id, 'GND2')); }
+    if (c.type === 'button' && c.props.pressed) { strong.u(K(c.id, '1'), K(c.id, '2')); ext.u(K(c.id, '1'), K(c.id, '2')); }
+    if (c.type === 'resistor') ext.u(K(c.id, '1'), K(c.id, '2'));
+  }
+  const grp = uf => { const m = new Map(); for (const k of nodes) { const r = uf.f(k); (m.get(r) || m.set(r, []).get(r)).push(k); } return m; };
+  return { strong, ext, gS: grp(strong), gE: grp(ext) };
+}
+function nodeDrive(k) { // what drives this node: {H, L, amt, tone, hard}
+  const [cid, pn] = k.split(':'); const c = byId(cid, S.boards.esp); if (!c || c.type !== 'esp32') return null;
+  if (pn === '3V3' || pn === 'VIN') return { lv: 'H', amt: 1, hard: true, sup: true };
+  if (pn === 'GND' || pn === 'GND2') return { lv: 'L', hard: true, sup: true };
+  const g = GPIO_OF(pn); if (g == null || !RT.running) return null;
+  const s = RT.gp[g]; const tn = RT.tones[g];
+  if (tn) return { lv: 'H', amt: 1, tone: tn, g, hard: true };
+  if (!s || s.mode !== 'OUT') return null;
+  if (s.pwm != null) return s.pwm > 0 ? { lv: 'H', amt: s.pwm / 255, g, hard: true, pwm: true } : { lv: 'L', g, hard: true };
+  return { lv: s.v ? 'H' : 'L', amt: 1, g, hard: true };
+}
+function netInfo(members, exclude) {
+  const r = { H: false, L: false, amt: 0, tone: 0, gp: [], hardH: false, hardL: false };
+  for (const k of members) {
+    if (k === exclude) continue;
+    const d = nodeDrive(k); const [cid, pn] = k.split(':');
+    const c = byId(cid, S.boards.esp); if (c && c.type === 'esp32') { const g = GPIO_OF(pn); if (g != null) r.gp.push(g); }
+    if (!d) continue;
+    if (d.lv === 'H') { r.H = true; r.amt = Math.max(r.amt, d.amt); if (d.tone) r.tone = d.tone; if (d.hard) r.hardH = true; }
+    else { r.L = true; if (d.hard) r.hardL = true; }
+  }
+  return r;
+}
+const boardC = () => S.boards.esp.comps.find(c => c.type === 'esp32');
+function gpNode(g) { const b = boardC(); const pn = PIN_OF_GPIO[g]; return b && pn ? K(b.id, pn) : null; }
+function membersOf(nets, which, k) { const uf = nets[which === 'S' ? 'strong' : 'ext']; return (which === 'S' ? nets.gS : nets.gE).get(uf.f(k)) || [k]; }
+function espDigitalRead(g) {
+  const s = gps(g); if (s.mode === 'OUT') return s.v;
+  const k = gpNode(g); if (!k) return 0; const n = EN || (EN = espNets());
+  for (const w of ['S', 'E']) {
+    const mem = membersOf(n, w, k); const ni = netInfo(mem, k);
+    const pot = mem.map(m => potAt(m)).find(Boolean); if (pot) return pot.v > 1.65 ? 1 : 0;
+    if (ni.H && !ni.L) return 1; if (ni.L && !ni.H) return 0; if (ni.H && ni.L) return 0;
+  }
+  if (s.mode === 'PU') return 1; if (s.mode === 'PD') return 0;
+  return 0;
+}
+function potAt(k) { // if node is a pot wiper, return its voltage
+  const [cid, pn] = k.split(':'); const c = byId(cid, S.boards.esp); if (!c || c.type !== 'pot' || pn !== 'W') return null;
+  const n = EN || (EN = espNets());
+  const lvl = p => { const ni = netInfo(membersOf(n, 'S', K(c.id, p))); return ni.H && !ni.L ? 3.3 : ni.L && !ni.H ? 0 : null; };
+  const v1 = lvl('1'), v2 = lvl('2'); if (v1 == null || v2 == null) return { v: null };
+  return { v: v1 + (v2 - v1) * c.props.value };
+}
+function espAnalogRead(g) {
+  const k = gpNode(g); if (!k) return 0; const n = EN || (EN = espNets());
+  const mem = membersOf(n, 'S', k);
+  for (const m of mem) { const p = potAt(m); if (p) return p.v == null ? Math.floor(Math.random() * 300) : clamp(Math.round(p.v / 3.3 * 4095 + (Math.random() - .5) * 6), 0, 4095); }
+  const ni = netInfo(mem, k); if (ni.H && !ni.L) return 4095; if (ni.L) return 0;
+  return Math.floor(Math.random() * 300 + 50); // floating
+}
+function powered(c, vcc, gnd) {
+  const n = EN || (EN = espNets());
+  const a = netInfo(membersOf(n, 'E', K(c.id, vcc))), b = netInfo(membersOf(n, 'E', K(c.id, gnd)));
+  return a.H && b.L;
+}
+function espFindDHT(g) {
+  const k = gpNode(g); if (!k) return null; const n = EN || (EN = espNets());
+  const mem = membersOf(n, 'S', k);
+  for (const c of S.boards.esp.comps) if (c.type === 'dht22' && mem.includes(K(c.id, 'DATA')) && powered(c, 'VCC', 'GND')) return c;
+  return null;
+}
+function espOledLinked() { return S.boards.esp.comps.some(c => c.type === 'oled' && oledOK(c)); }
+function oledOK(c) {
+  const n = EN || (EN = espNets());
+  const sda = gpNode(21), scl = gpNode(22); if (!sda || !scl) return false;
+  return membersOf(n, 'S', sda).includes(K(c.id, 'SDA')) && membersOf(n, 'S', scl).includes(K(c.id, 'SCL')) && powered(c, 'VCC', 'GND');
+}
+let ESPV = {}, espWarn = [];
+function computeESP(dt) {
+  EN = espNets(); const n = EN; const V = {}; const warn = [];
+  for (const c of S.boards.esp.comps) {
+    const ext = p => netInfo(membersOf(n, 'E', K(c.id, p)));
+    const str = p => netInfo(membersOf(n, 'S', K(c.id, p)));
+    switch (c.type) {
+      case 'esp32': { const s = RT.running && RT.gp[2]; V[c.id] = { io2: s && s.mode === 'OUT' ? (s.pwm != null ? s.pwm / 255 : s.v) : 0 }; break; }
+      case 'led': {
+        const a = ext('A'), k = ext('K'); let b = 0;
+        if (a.H && k.L) { b = a.amt; const sa = str('A'), sk = str('K'); if (sa.hardH && sk.hardL) warn.push(['bad', `LED ${c.id}: nối trực tiếp không có điện trở hạn dòng → có thể cháy LED/hỏng chân GPIO.`]); }
+        else if (a.L && k.H && RT.running) warn.push(['warn', `LED ${c.id} đang bị cắm ngược cực (A ↔ K).`]);
+        V[c.id] = { b }; break;
+      }
+      case 'buzzer': { const a = ext('+'), k = ext('-'); V[c.id] = { f: a.H && k.L ? (a.tone || 2300) : 0 }; break; }
+      case 'servo': {
+        const sig = membersOf(n, 'S', K(c.id, 'SIG')); const pw = powered(c, 'VCC', 'GND');
+        let tgt = null; if (RT.running) for (const sv of RT.servos) { const k = gpNode(sv.pin); if (k && sig.includes(k)) tgt = sv.a; }
+        if (tgt != null && !pw) { warn.push(['warn', `Servo ${c.id}: chưa cấp nguồn (VCC→VIN/3V3, GND→GND).`]); tgt = null; }
+        c._ang ??= 90; if (tgt != null) { const d = tgt - c._ang; c._ang += Math.sign(d) * Math.min(Math.abs(d), 320 * dt); }
+        V[c.id] = { a: c._ang }; break;
+      }
+      case 'oled': { V[c.id] = { on: RT.running && RT.oledOn && oledOK(c) }; break; }
+      case 'dht22': V[c.id] = { pw: powered(c, 'VCC', 'GND') }; break;
+      default: V[c.id] = {};
+    }
+  }
+  // short circuit detection
+  for (const [r, mem] of n.gS) { const ni = netInfo(mem); if (ni.hardH && ni.hardL) { warn.push(['bad', 'NGẮN MẠCH: một nút đang nối đồng thời nguồn/mức HIGH với GND/mức LOW!']); if (!RT.warned.short) { RT.warned.short = 1; if (RT.running) serialOut('⚠ Phát hiện ngắn mạch trên mạch ESP32 – kiểm tra lại dây!', 'e'); } } }
+  // interrupts
+  if (RT.running) for (const it of RT.ints) { const v = espDigitalRead(it.p); if (v !== it.last) { const rising = v > it.last; it.last = v; if (it.mode === 3 || (it.mode === 1 && rising) || (it.mode === 2 && !rising)) { try { const p = it.fn(); p && p.catch && p.catch(() => { }); } catch (e) { } } } }
+  ESPV = V; espWarn = warn;
+  // sound
+  if (S.tab === 'esp') for (const c of S.boards.esp.comps) if (c.type === 'buzzer') AU.tone(c.id, V[c.id].f);
+}
+
+// ---------- 220V circuit solver (nodal analysis) ----------
+let acDirty = true, ACR = { V: new Map(), uf: null, vis: {}, P: 0, I: 0, U: 0, warn: [], mcbI: {} }, acEnergy = 0, olStart = {};
+function solveAC(depth = 0) {
+  const b = S.boards.ac; const uf = new UF(); const nodes = [];
+  for (const c of b.comps) for (const p of DEF[c.type].pins) { const k = K(c.id, p.n); nodes.push(k); uf.f(k); }
+  for (const w of b.wires) uf.u(w.a, w.b);
+  const els = []; // conductance elements
+  for (const c of b.comps) {
+    const k = p => K(c.id, p);
+    if (c.type === 'sw1' && c.props.on) uf.u(k('1'), k('2'));
+    if (c.type === 'sw2') uf.u(k('C'), k(String(c.props.pos)));
+    if (c.type === 'bellbtn' && c.props.pressed) uf.u(k('1'), k('2'));
+    if (c.type === 'term') { uf.u(k('1'), k('2')); uf.u(k('1'), k('3')); uf.u(k('1'), k('4')); }
+    if (c.type === 'mcb' && c.props.on) { els.push({ a: k('Lin'), b: k('Lout'), g: 1000, mcb: c.id }); els.push({ a: k('Nin'), b: k('Nout'), g: 1000, mcb: c.id }); }
+    const W = { bulb: 15, fan: 65, heater: 2000, bell: 10 }[c.type] ?? (c.type === 'socket' && c.props.plugged ? 1200 : 0);
+    if (W) els.push({ a: k('L'), b: k('N'), g: W / (220 * 220), load: c.id, W });
+  }
+  const src = b.comps.find(c => c.type === 'src');
+  const R = { V: new Map(), uf, vis: {}, P: 0, I: 0, U: 0, warn: [], mcbI: {}, src };
+  if (!src) { R.warn.push(['warn', 'Chưa có Nguồn lưới 220V trên bảng.']); ACR = R; finishVis(R, b); return; }
+  const rL = uf.f(K(src.id, 'L')), rN = uf.f(K(src.id, 'N')), rPE = uf.f(K(src.id, 'PE'));
+  const live = src.props.on;
+  if (live && (rL === rN || rL === rPE)) {
+    src.props.on = false; acFault(src, rL === rN ? 'NGẮN MẠCH TRỰC TIẾP L–N tại nguồn' : 'CHẠM ĐẤT: dây L nối thẳng vào PE', 'Không có Aptomat bảo vệ trên đường dây → CB tổng của nguồn đã nhảy. Hãy đấu lại qua MCB.', nodes.filter(x => uf.f(x) === rL));
+    return solveAC(depth + 1);
+  }
+  const fixed = new Map([[rL, live ? 220 : 0], [rN, 0], [rPE, 0]]);
+  const roots = [...new Set(nodes.map(x => uf.f(x)))]; const idx = new Map(); roots.filter(r => !fixed.has(r)).forEach((r, i) => idx.set(r, i));
+  const n = idx.size; const G = Array.from({ length: n }, () => new Float64Array(n)); const I = new Float64Array(n);
+  for (let i = 0; i < n; i++) G[i][i] = 1e-9;
+  for (const e of els) {
+    const ra = uf.f(e.a), rb = uf.f(e.b); if (ra === rb) continue;
+    const ia = idx.get(ra), ib = idx.get(rb);
+    if (ia != null) { G[ia][ia] += e.g; if (ib != null) G[ia][ib] -= e.g; else I[ia] += e.g * fixed.get(rb); }
+    if (ib != null) { G[ib][ib] += e.g; if (ia != null) G[ib][ia] -= e.g; else I[ib] += e.g * fixed.get(ra); }
+  }
+  const x = gauss(G, I);
+  for (const r of roots) R.V.set(r, fixed.has(r) ? fixed.get(r) : x[idx.get(r)]);
+  const Vn = k => R.V.get(uf.f(k)) ?? 0;
+  // element currents
+  for (const e of els) {
+    const dv = Vn(e.a) - Vn(e.b), i = Math.abs(dv) * e.g;
+    if (e.mcb) R.mcbI[e.mcb] = Math.max(R.mcbI[e.mcb] || 0, i);
+    if (e.load) { const p = dv * dv * e.g; R.vis[e.load] = { r: p / e.W, p }; R.P += p; }
+  }
+  R.U = live ? 220 : 0; R.I = R.P / 220;
+  // short circuit behind MCB (magnetic trip)
+  for (const [id, i] of Object.entries(R.mcbI)) if (i > 100) {
+    const m = byId(id, b); m.props.on = false;
+    const lo = uf.f(K(id, 'Lout')); const how = lo === uf.f(K(id, 'Nout')) ? 'Dây L chạm dây N phía sau Aptomat' : lo === rPE ? 'Dây L chạm dây tiếp địa PE (chạm vỏ)' : 'Dòng ngắn mạch vượt xa định mức';
+    acFault(m, '⚡ NGẮN MẠCH – MCB nhảy tức thời', `${how}. Dòng sự cố ≈ ${(i / 1000).toFixed(1)} kA. Gỡ chỗ chạm rồi gạt MCB lên lại.`, nodes.filter(k => uf.f(k) === lo && !k.startsWith(id)));
+    if (depth < 5) return solveAC(depth + 1);
+  }
+  ACR = R; finishVis(R, b);
+}
+function finishVis(R, b) {
+  const uf = R.uf; const src = R.src; const pe = src ? uf.f(K(src.id, 'PE')) : null;
+  for (const c of b.comps) {
+    R.vis[c.id] ||= { r: 0, p: 0 };
+    if (DEF[c.type].metal) {
+      const wired = b.wires.some(w => w.a.startsWith(c.id + ':') || w.b.startsWith(c.id + ':'));
+      if (wired && (!pe || uf.f(K(c.id, 'PE')) !== pe)) { R.vis[c.id].noPE = true; R.warn.push(['warn', `${DEF[c.type].name} (${c.id}) thiếu dây tiếp địa PE – nguy cơ giật điện khi rò rỉ ra vỏ.`]); }
+    }
+    if (['bulb', 'fan', 'heater', 'bell'].includes(c.type) && R.vis[c.id].r < .02) {
+      const vl = R.V.get(uf.f(K(c.id, 'L'))) ?? 0, vn = R.V.get(uf.f(K(c.id, 'N'))) ?? 0;
+      if (vl > 150 && vn > 150) R.warn.push(['warn', `${DEF[c.type].name} (${c.id}) đang tắt nhưng cả 2 cực vẫn có điện 220V – mạch đang hở phía dây N (công tắc đặt trên dây N hoặc thiếu dây N). Công tắc phải đóng cắt dây L (pha).`]);
+    }
+    if (c.type === 'bell') { const on = R.vis[c.id].r > .5; if (on && !c._on) { AU.dingDong(); c._ring = 1.6; } c._on = on; }
+  }
+  for (const [id, i] of Object.entries(R.mcbI)) if (i > 16) R.vis[id] = { ...(R.vis[id] || {}), ol: true };
+  if (R.I > 16) R.warn.unshift(['bad', `QUÁ TẢI: ${Math.round(R.P)} W (${R.I.toFixed(1)} A) > 16 A (≈3520 W). Aptomat sẽ nhảy sau ít giây!`]);
+}
+function gauss(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c] || 1e-12;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / d; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / (r[i] || 1e-12));
+}
+function acFault(comp, title, msg, nodeKeys) {
+  toast(title, msg, 'bad', 7000); AU.spark(); AU.alarm();
+  addSpark(comp.x, comp.y);
+  const k = (nodeKeys || []).find(Boolean); if (k) { const [cid, pn] = k.split(':'); const c = byId(cid, S.boards.ac); if (c) { const [x, y] = pinPos(c, pn); addSpark(x, y); } }
+}
+function addSpark(x, y) { sparks.push({ x, y, t0: performance.now(), tab: S.tab, id: uid() }); }
+function acTick(dt) {
+  if (acDirty) { acDirty = false; solveAC(); }
+  const R = ACR; const now = performance.now();
+  // thermal overload trip
+  const over = Object.entries(R.mcbI).filter(([, i]) => i > 16 && i <= 100);
+  for (const [id] of over) {
+    olStart[id] ??= now;
+    if (now - olStart[id] > 2200) {
+      const m = byId(id, S.boards.ac); if (m && m.props.on) { m.props.on = false; delete olStart[id]; acFault(m, '🔥 QUÁ TẢI – MCB 16A đã nhảy', `Tổng công suất ${Math.round(R.P)} W, dòng ${R.I.toFixed(1)} A vượt ngưỡng 16 A (≈3520 W). Tắt bớt thiết bị rồi gạt MCB lên lại.`); acDirty = true; save(); }
+    }
+  }
+  for (const id of Object.keys(olStart)) if (!over.find(o => o[0] === id)) delete olStart[id];
+  // overload without any MCB → source CB
+  if (R.src && R.src.props.on && R.I > 16 && !over.length) {
+    olStart.src ??= now;
+    if (now - olStart.src > 2200) { R.src.props.on = false; delete olStart.src; acFault(R.src, '🔥 QUÁ TẢI – CB tổng nhảy', `Tải ${Math.round(R.P)} W vượt 16 A và mạch không có MCB riêng.`); acDirty = true; }
+  } else delete olStart.src;
+  acEnergy += R.P * dt / 3.6e6;
+  // cosmetic dynamics
+  for (const c of S.boards.ac.comps) {
+    const v = R.vis[c.id] || { r: 0 };
+    if (c.type === 'fan') { c._spd = (c._spd || 0) + ((v.r > .05 ? 900 * Math.sqrt(v.r) : 0) - (c._spd || 0)) * Math.min(1, dt * (v.r > .05 ? 1.2 : .5)); c._ang = ((c._ang || 0) + c._spd * dt) % 360; }
+    if (c.type === 'heater') { c._temp ??= 25; c._temp += v.r > .05 ? (75 - c._temp) * dt * .03 : (25 - c._temp) * dt * .005; }
+    if (c.type === 'bell' && c._ring > 0) c._ring -= dt;
+  }
+}
+function acVoltAt(k) { const R = ACR; if (!R.uf) return 0; return R.V.get(R.uf.f(k)) ?? 0; }
+// ---------- 2D view (SVG) ----------
+const svg = $('#svg2d'), world = $('#world'), lW = $('#lWires'), lC = $('#lComps'), lO = $('#lOver');
+const SNAP = 10, snap = v => Math.round(v / SNAP) * SNAP;
+function applyCam() { if (!S.cam[S.tab]) return fit2D(); const c = S.cam[S.tab]; world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.z})`); }
+function s2w(ev) { const r = svg.getBoundingClientRect(), c = S.cam[S.tab] || { x: 0, y: 0, z: 1 }; return [(ev.clientX - r.left - c.x) / c.z, (ev.clientY - r.top - c.y) / c.z]; }
+function compSVG(c) {
+  const d = DEF[c.type]; let pins = '';
+  for (const p of d.pins) {
+    const role = d.tab === 'ac' ? acRole(p.n) : null;
+    const sel = S.wiring && S.wiring.a === K(c.id, p.n) ? ' on' : '';
+    pins += `<g class="pin${sel}" data-pin="${esc(p.n)}"><circle cx="${p.x}" cy="${p.y}" r="13" fill="transparent" style="cursor:crosshair"/><circle class="pc" cx="${p.x}" cy="${p.y}" r="5.2" fill="${role ? ROLEC[role] : '#d4b25a'}" stroke="#0a0d12" stroke-width="1.6"/></g>`;
+    if (!d.noPinLabels && p.l !== '') {
+      const [dx, dy] = p.d || (Math.abs(p.x) / d.w > Math.abs(p.y) / d.h ? [Math.sign(p.x), 0] : [0, Math.sign(p.y) || 1]);
+      const lx = p.x - dx * 13 + (dy ? 0 : 0), ly = p.y - dy * 12 + 3;
+      const lab = p.l ?? p.n;
+      pins += `<text x="${lx}" y="${ly}" font-size="7.5" text-anchor="middle" font-family="JetBrains Mono,monospace" fill="${role ? ROLEC[role] : '#c8d2dd'}" stroke="#0a0d12" stroke-width="2.6" paint-order="stroke" font-weight="700" transform="rotate(${-c.rot} ${lx} ${ly - 3})" pointer-events="none">${esc(lab)}</text>`;
+    }
+  }
+  const isSel = S.sel && S.sel.kind === 'comp' && S.sel.id === c.id;
+  return `<g class="comp" data-id="${esc(c.id)}" transform="translate(${c.x},${c.y}) rotate(${c.rot})" style="cursor:move"><g filter="url(#shadow)">${d.svg(c)}</g>${pins}<rect class="selbox" x="${-d.w / 2 - 7}" y="${-d.h / 2 - 7}" width="${d.w + 14}" height="${d.h + 14}" rx="8" fill="none" stroke="#3fb6ff" stroke-width="1.5" stroke-dasharray="5 4" opacity="${isSel ? 1 : 0}" pointer-events="none"/><text class="cid" x="${-d.w / 2 - 6}" y="${-d.h / 2 - 11}" font-size="9" fill="#5d6a7a" font-family="JetBrains Mono,monospace" transform="rotate(${-c.rot} ${-d.w / 2} ${-d.h / 2})" pointer-events="none">${esc(c.id)}</text></g>`;
+}
+function curve(a, da, b, db) {
+  const dist = Math.hypot(b[0] - a[0], b[1] - a[1]); const k = Math.min(80, dist * .38) + 16, sag = Math.min(36, dist * .1);
+  return `M${a[0]},${a[1]} C${a[0] + da[0] * k},${a[1] + da[1] * k + sag} ${b[0] + db[0] * k},${b[1] + db[1] * k + sag} ${b[0]},${b[1]}`;
+}
+function wireEnds(w, b = B()) {
+  const [ca, pa] = w.a.split(':'), [cb, pb] = w.b.split(':'); const A = byId(ca, b), Bc = byId(cb, b); if (!A || !Bc) return null;
+  return { a: pinPos(A, pa), da: pinDir(A, pa), b: pinPos(Bc, pb), db: pinDir(Bc, pb) };
+}
+function renderWires() {
+  let s = '';
+  for (const w of B().wires) {
+    const e = wireEnds(w); if (!e) continue; const d = curve(e.a, e.da, e.b, e.db);
+    const sel = S.sel && S.sel.kind === 'wire' && S.sel.id === w.id;
+    s += `<g class="wire" data-id="${esc(w.id)}" style="cursor:pointer">${sel ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="4 4" opacity=".7"/>` : ''}
+    <path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="${w.color === '#1d2026' ? '#55606e' : '#ffffff22'}" stroke-width="5.4" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="${w.color}" stroke-width="3.6" stroke-linecap="round"/>
+    ${w.pe ? `<path d="${d}" fill="none" stroke="#f2d43a" stroke-width="3.6" stroke-dasharray="7 7"/>` : ''}
+    <circle cx="${e.a[0]}" cy="${e.a[1]}" r="3.4" fill="#c9ccd1"/><circle cx="${e.b[0]}" cy="${e.b[1]}" r="3.4" fill="#c9ccd1"/>
+    <path d="${d}" fill="none" stroke="transparent" stroke-width="14"/></g>`;
+  }
+  lW.innerHTML = s;
+}
+function render2D() {
+  lC.innerHTML = B().comps.map(compSVG).join('');
+  renderWires(); applyCam(); lO.innerHTML = '';
+}
+function rerenderComp(c) { const g = lC.querySelector(`.comp[data-id="${CSS.escape(c.id)}"]`); if (!g) return render2D(); g.outerHTML = compSVG(c); }
+function moveComp2D(c) { const g = lC.querySelector(`.comp[data-id="${CSS.escape(c.id)}"]`); if (g) g.setAttribute('transform', `translate(${c.x},${c.y}) rotate(${c.rot})`); renderWires(); }
+function dyn2D(t) {
+  const V = S.tab === 'esp' ? ESPV : ACR.vis;
+  for (const g of lC.children) { const c = byId(g.dataset.id); if (!c) continue; const d = DEF[c.type]; if (d.dyn2d) d.dyn2d(g, c, V[c.id], t); }
+  // sparks + temp wire
+  let s = '';
+  for (const sp of sparks) {
+    if (sp.tab !== S.tab) continue; const age = (t - sp.t0) / 1000; if (age > 1) continue; const f = 1 - age;
+    s += `<circle cx="${sp.x}" cy="${sp.y}" r="${18 + 50 * age}" fill="#ffd36b" opacity="${.6 * f}" filter="url(#blur2)"/>`;
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, r1 = 4 + Math.random() * 8, r2 = r1 + 14 + Math.random() * 50 * f; s += `<line x1="${sp.x + Math.cos(a) * r1}" y1="${sp.y + Math.sin(a) * r1}" x2="${sp.x + Math.cos(a) * r2}" y2="${sp.y + Math.sin(a) * r2 + age * 30}" stroke="${Math.random() < .5 ? '#fff6c2' : '#ffb020'}" stroke-width="${1 + Math.random() * 2}" opacity="${f}"/>`; }
+    s += `<circle cx="${sp.x}" cy="${sp.y}" r="${7 * f}" fill="#fff"/>`;
+  }
+  if (S.wiring && S.wiring.pt) {
+    const [cid, pn] = S.wiring.a.split(':'); const c = byId(cid);
+    if (c) { const a = pinPos(c, pn), da = pinDir(c, pn), b = S.wiring.pt; s += `<path d="${curve(a, da, b, [-da[0], -da[1]])}" fill="none" stroke="${defaultWireColor(S.wiring.a)}" stroke-width="3" stroke-dasharray="6 5" opacity=".9"/><circle cx="${b[0]}" cy="${b[1]}" r="4" fill="#3fb6ff"/>`; }
+  }
+  lO.innerHTML = s;
+}
+function fit2D() {
+  const cs = B().comps; const r = svg.getBoundingClientRect(); if (!r.width || svg.style.display === 'none' || S.view === '3d') { S.cam[S.tab] ||= null; return; }
+  if (!cs.length) { S.cam[S.tab] = { x: r.width / 2, y: r.height / 2, z: 1 }; applyCam(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const c of cs) { const d = DEF[c.type]; const R = Math.max(d.w, d.h) / 2 + 10; x0 = Math.min(x0, c.x - R); y0 = Math.min(y0, c.y - R); x1 = Math.max(x1, c.x + R); y1 = Math.max(y1, c.y + R); }
+  const pad = 60, z = clamp(Math.min((r.width - pad * 2) / (x1 - x0), (r.height - pad * 2 - 60) / (y1 - y0)), .3, 1.6);
+  S.cam[S.tab] = { z, x: r.width / 2 - (x0 + x1) / 2 * z, y: (r.height - 60) / 2 - (y0 + y1) / 2 * z }; applyCam();
+}
+
+// ---------- shared actions ----------
+function defaultWireColor(a, b) {
+  if (S.tab === 'ac') {
+    for (const k of [a, b]) { if (!k) continue; const r = acRole(k.split(':')[1]); if (r) return ROLEC[r]; }
+    return ROLEC.L;
+  }
+  for (const k of [a, b]) { if (!k) continue; const p = k.split(':')[1]; if (/^GND/.test(p) || p === '-' || p === 'K') return '#1d2026'; if (p === '3V3' || p === 'VIN' || p === 'VCC' || p === '+') return '#e53935'; }
+  const pal = ['#2eb872', '#f5c518', '#3b8bff', '#ff8a3d', '#b46bff', '#18c3d6', '#ff5fa2']; return pal[B().wires.length % pal.length];
+}
+function addWire(a, b) {
+  if (a === b) return; const bd = B();
+  if (bd.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) { toast('Dây đã tồn tại', 'Hai chân này đã được nối với nhau.', 'info', 2500); return; }
+  pushUndo();
+  const color = defaultWireColor(a, b);
+  const w = { id: 'w' + uid(), a, b, color, pe: S.tab === 'ac' && color === ROLEC.PE };
+  bd.wires.push(w); AU.click(); bump(); markESP(); EN = null;
+  render2D(); if (S.view === '3d') rebuild3D();
+}
+function pinClick(key) {
+  if (!S.wiring) { S.wiring = { a: key }; }
+  else if (S.wiring.a === key) S.wiring = null;
+  else { const a = S.wiring.a; S.wiring = null; addWire(a, key); }
+  render2D(); if (S.view === '3d') update3DWiring();
+}
+function nearestPin(wx, wy, max, except) {
+  let best = null, bd = max;
+  for (const c of B().comps) for (const p of DEF[c.type].pins) { const k = K(c.id, p.n); if (k === except) continue; const [x, y] = pinPos(c, p.n); const d = Math.hypot(x - wx, y - wy); if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+function doAct(c, act, phase) {
+  if (act === 'press') { const v = phase === 'down'; if (c.props.pressed !== v) { c.props.pressed = v; AU.click(); } }
+  else if (phase !== 'click') return;
+  else if (act === 'toggle') { if (c.type === 'sw2') c.props.pos = c.props.pos === 1 ? 2 : 1; else c.props.on = !c.props.on; AU.click(); }
+  else if (act === 'plug') { c.props.plugged = !c.props.plugged; AU.click(); }
+  acDirty = true; markESP(); EN = null; refreshProps(); save();
+}
+function select(sel) { S.sel = sel; render2D(); if (S.view === '3d') highlight3D(); refreshProps(); }
+function deleteSel() {
+  const s = S.sel; if (!s) return; pushUndo(); const bd = B();
+  if (s.kind === 'comp') { bd.comps = bd.comps.filter(c => c.id !== s.id); bd.wires = bd.wires.filter(w => !w.a.startsWith(s.id + ':') && !w.b.startsWith(s.id + ':')); AU.tone(s.id, 0); }
+  else bd.wires = bd.wires.filter(w => w.id !== s.id);
+  S.sel = null; bump(); EN = null; markESP(); render2D(); if (S.view === '3d') rebuild3D(); refreshProps();
+}
+function rotateSel() { const s = S.sel; if (!s || s.kind !== 'comp') return; const c = byId(s.id); if (!c) return; pushUndo(); c.rot = (c.rot + 90) % 360; bump(); render2D(); if (S.view === '3d') rebuild3D(); }
+
+// ---------- 2D pointer handling ----------
+let drag = null;
+svg.addEventListener('pointerdown', e => {
+  AU.init(); const t = e.target;
+  const pinEl = t.closest('.pin'), actEl = t.closest('[data-act]'), compEl = t.closest('.comp'), wireEl = t.closest('.wire');
+  const [wx, wy] = s2w(e);
+  if (e.button === 1 || e.button === 2 || (!pinEl && !actEl && !compEl && !wireEl)) {
+    if (e.button === 0 && S.wiring) { const k = nearestPin(wx, wy, 18 / S.cam[S.tab].z, S.wiring.a); if (k) { pinClick(k); return; } S.wiring = null; render2D(); }
+    else if (e.button === 0 && S.sel) select(null);
+    const c = S.cam[S.tab]; drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: c.x, cy: c.y };
+    svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; return;
+  }
+  if (pinEl && compEl) {
+    const key = K(compEl.dataset.id, pinEl.dataset.pin); const starting = !S.wiring;
+    pinClick(key);
+    if (starting && S.wiring) { S.wiring.pt = [wx, wy]; drag = { kind: 'wire', key, sx: e.clientX, sy: e.clientY, moved: false }; svg.setPointerCapture(e.pointerId); }
+    return;
+  }
+  if (compEl) {
+    const c = byId(compEl.dataset.id);
+    if (actEl && !S.tester) {
+      drag = { kind: 'act', c, act: actEl.dataset.act, sx: e.clientX, sy: e.clientY, moved: false, v0: c.props.value, wx, wy, ox: c.x - wx, oy: c.y - wy };
+      if (drag.act === 'press') doAct(c, 'press', 'down');
+    } else {
+      drag = { kind: 'comp', c, ox: c.x - wx, oy: c.y - wy, sx: e.clientX, sy: e.clientY, moved: false };
+    }
+    if (!S.sel || S.sel.id !== c.id) { S.sel = { kind: 'comp', id: c.id }; lC.querySelectorAll('.selbox').forEach(r => r.setAttribute('opacity', r.parentNode.dataset.id === c.id ? 1 : 0)); renderWires(); refreshProps(); }
+    svg.setPointerCapture(e.pointerId); return;
+  }
+  if (wireEl) { select({ kind: 'wire', id: wireEl.dataset.id }); }
+});
+svg.addEventListener('pointermove', e => {
+  const [wx, wy] = s2w(e);
+  if (S.wiring) { S.wiring.pt = [wx, wy]; }
+  if (drag) {
+    const mv = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+    if (drag.kind === 'wire') { if (mv > 6) drag.moved = true; return; }
+    if (drag.kind === 'pan') { const c = S.cam[S.tab]; c.x = drag.cx + e.clientX - drag.sx; c.y = drag.cy + e.clientY - drag.sy; applyCam(); }
+    else if (drag.kind === 'comp' || (drag.kind === 'act' && drag.act !== 'knob' && drag.act !== 'press' && mv > 4)) {
+      if (!drag.moved && mv > 3) { drag.moved = true; pushUndo(); if (drag.kind === 'act') drag.kind = 'comp'; }
+      if (drag.moved) { const c = drag.c; c.x = snap(wx + drag.ox); c.y = snap(wy + drag.oy); moveComp2D(c); }
+    } else if (drag.kind === 'act' && drag.act === 'knob') {
+      drag.moved = true; drag.c.props.value = clamp(drag.v0 - (e.clientY - drag.sy) / 150 + (e.clientX - drag.sx) / 300, 0, 1); refreshPropsValues();
+    }
+  } else hoverInfo(e);
+});
+function endDrag(e) {
+  if (!drag) return; const d = drag; drag = null; svg.style.cursor = '';
+  if (d.kind === 'wire') {
+    if (d.moved && S.wiring && S.wiring.a === d.key) { const [wx, wy] = s2w(e); const k = nearestPin(wx, wy, 22 / S.cam[S.tab].z, d.key); if (k) pinClick(k); else { S.wiring = null; render2D(); } }
+    return;
+  }
+  if (d.kind === 'act') { if (d.act === 'press') doAct(d.c, 'press', 'up'); else if (!d.moved) doAct(d.c, d.act, 'click'); else save(); }
+  if (d.kind === 'comp' && d.moved) { bump(); }
+}
+svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('contextmenu', e => e.preventDefault());
+svg.addEventListener('wheel', e => {
+  e.preventDefault(); const knob = e.target.closest('[data-act=knob]');
+  if (knob) { const c = byId(e.target.closest('.comp').dataset.id); c.props.value = clamp(c.props.value - Math.sign(e.deltaY) * .04, 0, 1); refreshPropsValues(); save(); return; }
+  const c = S.cam[S.tab], r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const nz = clamp(c.z * Math.exp(-e.deltaY * .0015), .25, 3); c.x = mx - (mx - c.x) * nz / c.z; c.y = my - (my - c.y) * nz / c.z; c.z = nz; applyCam();
+}, { passive: false });
+svg.addEventListener('pointerleave', () => { hideTip(); });
+
+// hover info: tester pen (220V) or pin state (ESP32)
+const tip = $('#tip');
+function showTip(e, text, live) { tip.style.display = 'block'; tip.classList.toggle('live', !!live); $('#tipT').textContent = text; tip.style.left = (e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 18) + 'px'; }
+function hideTip() { tip.style.display = 'none'; }
+function hoverInfo(e) {
+  const t = e.target; const pinEl = t.closest && t.closest('.pin'), compEl = t.closest && t.closest('.comp'), wireEl = t.closest && t.closest('.wire');
+  let key = null;
+  if (pinEl && compEl) key = K(compEl.dataset.id, pinEl.dataset.pin);
+  else if (wireEl) { const w = B().wires.find(x => x.id === wireEl.dataset.id); if (w) key = w.a; }
+  probe(e, key, pinEl ? 'pin' : 'wire');
+}
+function probe(e, key, what) {
+  if (S.tab === 'ac' && S.tester) {
+    if (!key) { showTip(e, 'Bút thử điện – rê lên dây hoặc chân nối', false); return; }
+    const v = acVoltAt(key); const live = v > 50;
+    showTip(e, live ? `ĐÈN BÚT SÁNG · ~${Math.round(v)} V · Có điện (dây nóng)` : `Bút không sáng · ${Math.round(v)} V · Không có điện áp nguy hiểm`, live); return;
+  }
+  if (!key || what !== 'pin') { hideTip(); return; }
+  const [cid, pn] = key.split(':'); const c = byId(cid);
+  if (S.tab === 'esp' && c && c.type === 'esp32') {
+    const g = GPIO_OF(pn); let s = pn;
+    if (g != null) { const st = RT.gp[g]; s += ` · GPIO${g}`; if (RT.running && st) s += st.mode === 'OUT' ? ` · OUTPUT · ${st.pwm != null ? 'PWM ' + st.pwm : st.v ? 'HIGH' : 'LOW'}` : ` · INPUT · ${espDigitalRead(g) ? 'HIGH' : 'LOW'}`; if (g >= 34) s += ' · chỉ đọc'; }
+    else s += pn === '3V3' ? ' · +3.3V' : pn === 'VIN' ? ' · +5V (USB)' : pn.startsWith('GND') ? ' · 0V' : '';
+    showTip(e, s, false);
+  } else if (c) showTip(e, `${c.id} · chân ${pn}`, false);
+}
+// ---------- 3D view (Three.js) ----------
+let T = null, R3 = null; const KS = 1 / 40; // px → world units
+async function ensure3D() {
+  if (R3) return true;
+  $('#loading3d').style.display = 'grid';
+  try {
+    T = await import('three');
+    const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+    init3D(OrbitControls); return true;
+  } catch (e) { console.error(e); toast('Không tải được Three.js', 'Kiểm tra kết nối mạng rồi thử lại. Chế độ 2D vẫn hoạt động đầy đủ.', 'warn'); return false; }
+  finally { $('#loading3d').style.display = 'none'; }
+}
+function canvasTex(w, h, draw, rep) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); } return t;
+}
+function init3D(OrbitControls) {
+  const host = $('#v3');
+  const renderer = new T.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  host.appendChild(renderer.domElement);
+  const scene = new T.Scene(); scene.background = new T.Color('#0a0d12'); scene.fog = new T.Fog('#0a0d12', 40, 90);
+  const camera = new T.PerspectiveCamera(42, 1, .05, 300);
+  scene.add(new T.HemisphereLight('#cfe2ff', '#1a1510', .55));
+  const sun = new T.DirectionalLight('#fff5e8', 2.2); sun.position.set(-8, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(sun); scene.add(sun.target);
+  const fill = new T.DirectionalLight('#7fb6ff', .35); fill.position.set(12, 8, -10); scene.add(fill);
+  const texESP = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#123327'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1d4a39'; g.lineWidth = 1; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); } g.strokeStyle = '#2a6a50'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }, 30);
+  const texAC = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#6b5136'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${40 + Math.random() * 30},${25 + Math.random() * 20},10,${.15 + Math.random() * .25})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 60 + i) * 6); g.stroke(); } g.fillStyle = '#00000022'; for (let x = 16; x < w; x += 32) for (let y = 16; y < h; y += 32) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } }, 14);
+  const table = new T.Mesh(new T.PlaneGeometry(140, 140), new T.MeshStandardMaterial({ map: texESP, roughness: .9 })); table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+  const root = new T.Group(); root.scale.setScalar(KS); scene.add(root);
+  const fx = new T.Group(); scene.add(fx);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI / 2.08; controls.minDistance = 2; controls.maxDistance = 60;
+  R3 = { renderer, scene, camera, controls, root, fx, table, texESP, texAC, sun, objs: new Map(), wires: new Map(), builtVer: -1, builtTab: null, ray: new T.Raycaster(), ptr: new T.Vector2(), plane: new T.Plane(new T.Vector3(0, 1, 0), 0), sp: new Map(), tmp: null, host };
+  new ResizeObserver(resize3D).observe(host); resize3D();
+  bind3DEvents(renderer.domElement, controls);
+}
+function resize3D() { if (!R3) return; const r = R3.host.getBoundingClientRect(); if (!r.width) return; R3.renderer.setSize(r.width, r.height); R3.camera.aspect = r.width / r.height; R3.camera.updateProjectionMatrix(); }
+
+// ---- mesh helpers (all sizes in px, root is scaled) ----
+const MC = new Map();
+function M(col, o = {}) { const key = col + JSON.stringify(o); if (!MC.has(key)) MC.set(key, new T.MeshStandardMaterial({ color: col, roughness: o.r ?? .6, metalness: o.m ?? 0, transparent: o.t != null, opacity: o.t ?? 1, emissive: o.e ?? '#000', emissiveIntensity: o.ei ?? 1 })); return MC.get(key); }
+function mesh(geo, mat, x = 0, y = 0, z = 0) { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+const box = (w, d, h, mat, x = 0, z = 0, y = 0) => mesh(new T.BoxGeometry(w, h, d), mat, x, y + h / 2, z);
+const cyl = (r, h, mat, x = 0, z = 0, y = 0, seg = 28, r2) => mesh(new T.CylinderGeometry(r, r2 ?? r, h, seg), mat, x, y + h / 2, z);
+function label3D(text, w = 120, col = '#cfd8e3') {
+  const tex = canvasTex(512, 96, (g, W, H) => { g.font = '600 44px Inter,system-ui,sans-serif'; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2); });
+  const m = new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .6; return m;
+}
+function svgTex(svgInner, w, h, scale = 3) {
+  const tex = new T.Texture(); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${svgInner}</svg>`;
+  const img = new Image(); img.onload = () => { tex.image = img; tex.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  return tex;
+}
+const GOLD = () => M('#d4b25a', { m: .8, r: .3 }), STEEL = () => M('#c7ccd2', { m: .85, r: .28 }), WHITE = () => M('#eef0f2', { r: .45 }), DARK = () => M('#1d2229', { r: .55 });
+function act(o, a) { o.userData.act = a; return o; }
+
+// ---- per-type 3D builders: return {g, d:{dynamic parts}} ----
+const B3 = {
+  esp32(c) {
+    const g = new T.Group(), d = {};
+    const top = new T.MeshStandardMaterial({ map: svgTex(DEF.esp32.svg(c), 150, 380), roughness: .55 });
+    const side = M('#0f1722');
+    g.add(mesh(new T.BoxGeometry(150, 6, 380), [side, side, top, side, side, side], 0, 3, 0));
+    g.add(box(68, 118, 7, STEEL(), 0, -87, 6));
+    g.add(box(44, 26, 11, STEEL(), 0, 181, 6)); g.add(box(52, 34, 4, M('#0c1016'), 0, 5, 6));
+    [-50, 50].forEach(x => { g.add(box(20, 14, 5, M('#2a2f36'), x, 173, 6)); g.add(cyl(4, 4, M('#111'), x, 173, 11)); });
+    d.io2 = new T.MeshStandardMaterial({ color: '#0b2a55', emissive: '#2f8bff', emissiveIntensity: 0 }); g.add(box(7, 5, 3, d.io2, 22, 140, 6));
+    g.add(box(7, 5, 3, M('#ff3b30', { e: '#ff3b30', ei: 1.5 }), -22, 140, 6));
+    d.l = new T.PointLight('#5aa2ff', 0, 1.6, 2); d.l.position.set(22, 14, 140); g.add(d.l);
+    [-63, 63].forEach(x => g.add(box(12, 300, 6, M('#141414'), x, 0, 6)));
+    return { g, d };
+  },
+  led(c) {
+    const g = new T.Group(), col = LEDC[c.props.color] || LEDC.red, d = {};
+    [-10, 10].forEach(x => g.add(box(2.4, 34, 2, STEEL(), x, 12, 0)));
+    d.m = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0, transparent: true, opacity: .7, roughness: .2 });
+    g.add(cyl(14, 3, d.m, 0, -6, 2)); g.add(cyl(12.5, 14, d.m, 0, -6, 5)); const dome = mesh(new T.SphereGeometry(12.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), d.m, 0, 19, -6); g.add(dome);
+    d.l = new T.PointLight(col, 0, 3.2, 2); d.l.position.set(0, 26, -6); g.add(d.l);
+    return { g, d };
+  },
+  resistor(c) {
+    const g = new T.Group(); g.add(box(92, 2.4, 2, STEEL(), 0, 0, 0)); [-24, 24].forEach(x => g.add(box(2.4, 2.4, 8, STEEL(), x, 0, 0)));
+    const b = cyl(8, 54, M('#d8bd8a', { r: .5 }), 0, 0, 0, 20); b.rotation.z = Math.PI / 2; b.position.set(0, 10, 0); g.add(b);
+    const [a, b2, m] = bands(c.props.ohm);
+    [[-14, a], [-4, b2], [6, m], [17, 'g']].forEach(([x, k]) => { const r = cyl(8.4, 4.5, k === 'g' ? M('#c9a227', { m: .7, r: .3 }) : M(BANDC[k]), 0, 0, 0, 20); r.rotation.z = Math.PI / 2; r.position.set(x, 10, 0); g.add(r); });
+    return { g, d: {} };
+  },
+  button() {
+    const g = new T.Group(), d = {}; [-25, 25].forEach(x => g.add(box(10, 2.4, 2, STEEL(), x, 0)));
+    g.add(box(42, 42, 10, M('#22272e'))); d.cap = act(cyl(12, 9, M('#e53935', { r: .4 }), 0, 0, 10), 'press'); g.add(d.cap);
+    return { g, d };
+  },
+  pot() {
+    const g = new T.Group(), d = {}; [-18, 0, 18].forEach(x => g.add(box(2.4, 26, 2, STEEL(), x, 25)));
+    g.add(box(52, 50, 10, M('#1f5fae'), 0, -9)); d.k = act(new T.Group(), 'knob'); d.k.position.set(0, 10, -9);
+    const kb = cyl(17, 12, M('#d7dde4', { m: .3, r: .4 })); kb.userData.act = 'knob'; d.k.add(kb); const ind = box(4, 14, 2, M('#2a3340'), 0, -8, 12); ind.userData.act = 'knob'; d.k.add(ind); g.add(d.k);
+    return { g, d };
+  },
+  buzzer() {
+    const g = new T.Group(), d = {}; [-10, 10].forEach(x => g.add(box(2.4, 26, 2, STEEL(), x, 18)));
+    d.b = new T.Group(); d.b.add(cyl(22, 18, M('#16191e', { r: .5 }), 0, 0)); d.b.add(cyl(4, 1, M('#000'), 0, 0, 18)); d.b.position.z = -8; g.add(d.b);
+    return { g, d };
+  },
+  servo() {
+    const g = new T.Group(), d = {};
+    [['#6d3b1d', -14], ['#e53935', 0], ['#fb8c00', 14]].forEach(([col, z]) => g.add(box(18, 3, 3, M(col), -54, z, 0)));
+    g.add(box(88, 48, 40, M('#2160c4', { r: .45 }), -2, 0)); g.add(box(112, 12, 4, M('#2160c4'), -2, 0, 30));
+    g.add(cyl(13, 8, M('#1a4ea3'), 22, 0, 40));
+    d.arm = new T.Group(); d.arm.position.set(22, 49, 0); d.arm.add(cyl(7, 6, WHITE(), 0, 0, 0)); d.arm.add(box(36, 8, 4, WHITE(), 18, 0, 0)); g.add(d.arm);
+    return { g, d };
+  },
+  dht22() {
+    const g = new T.Group(); [-21, -7, 7, 21].forEach(x => g.add(box(2.4, 16, 2, STEEL(), x, 38)));
+    g.add(box(52, 76, 14, M('#eef1f4', { r: .5 }), 0, -6));
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) g.add(box(7, 6, 1, M('#aab3bd'), -15 + k * 10, -32 + r * 10, 14));
+    return { g, d: {} };
+  },
+  oled() {
+    const g = new T.Group(), d = {}; [-30, -10, 10, 30].forEach(x => g.add(box(2.4, 10, 2, STEEL(), x, -45)));
+    g.add(box(116, 92, 3, M('#173a5e'), 0, 4)); g.add(box(104, 58, 2, M('#030406'), 0, 5, 3));
+    d.tex = new T.CanvasTexture(oledCv); d.tex.magFilter = T.NearestFilter; d.tex.colorSpace = T.SRGBColorSpace;
+    d.on = new T.MeshBasicMaterial({ map: d.tex }); d.off = new T.MeshBasicMaterial({ color: '#020304' });
+    d.scr = new T.Mesh(new T.PlaneGeometry(96, 48), d.off); d.scr.rotation.x = -Math.PI / 2; d.scr.position.set(0, 5.3, 4); g.add(d.scr);
+    return { g, d };
+  },
+  src(c) {
+    const g = new T.Group(), d = {};
+    g.add(box(144, 92, 44, M('#262c35', { r: .5 }))); const lb = label3D('NGUỒN LƯỚI 220V~', 100, '#e9eef4'); lb.position.set(-14, 44.6, -18); g.add(lb);
+    const wave = label3D('L   N   PE', 90, '#9fb0c3'); wave.position.set(0, 44.6, 34); g.add(wave);
+    g.add(act(box(34, 62, 10, M('#e7e9ec'), 47, -5, 44), 'toggle')); d.lev = act(box(18, 18, 14, M('#2b2f35'), 47, -20, 54), 'toggle'); g.add(d.lev);
+    d.lamp = new T.MeshStandardMaterial({ color: '#3ddc84', emissive: '#3ddc84', emissiveIntensity: 1.6 }); g.add(cyl(5, 4, d.lamp, -48, 22, 44));
+    return { g, d };
+  },
+  mcb() {
+    const g = new T.Group(), d = {};
+    g.add(box(60, 116, 64, WHITE())); g.add(box(60, 16, 66, M('#d6dbe0'), 0, -50)); g.add(box(60, 16, 66, M('#d6dbe0'), 0, 50));
+    const lb = label3D('C16 · MCB 2P', 56, '#2a2f36'); lb.position.set(0, 64.7, -32); g.add(lb);
+    d.win = new T.MeshStandardMaterial({ color: '#e53935', emissive: '#e53935', emissiveIntensity: .4 }); g.add(box(10, 8, 1, d.win, -18, -14, 64));
+    g.add(box(24, 52, 4, M('#2b3038'), 6, 10, 64));
+    d.lev = new T.Group(); d.lev.position.set(6, 66, 10); const lv = act(box(16, 10, 22, M('#4a90e2', { r: .35 }), 0, 0, 0), 'toggle'); d.lev.add(lv); g.add(d.lev);
+    d.body = g.children[0];
+    return { g, d };
+  },
+  sw1() {
+    const g = new T.Group(), d = {}; g.add(box(60, 68, 10, M('#f3f4f6', { r: .35 })));
+    d.rk = new T.Group(); d.rk.position.set(0, 12, 0); const r = act(box(32, 46, 8, M('#ffffff', { r: .25 }), 0, 0, -4), 'toggle'); d.rk.add(r);
+    const i = label3D('I', 14, '#2b2f35'); i.position.set(0, 4.7, -12); d.rk.add(i); const o = label3D('O', 14, '#2b2f35'); o.position.set(0, 4.7, 12); d.rk.add(o); g.add(d.rk);
+    return { g, d };
+  },
+  sw2() {
+    const g = new T.Group(), d = {}; g.add(box(64, 72, 10, M('#f3f4f6', { r: .35 })));
+    d.rk = new T.Group(); d.rk.position.set(0, 12, 0); d.rk.add(act(box(40, 50, 8, M('#ffffff', { r: .25 }), 0, 0, -4), 'toggle')); g.add(d.rk);
+    d.ar = new T.MeshStandardMaterial({ color: '#ff8a3d', emissive: '#ff8a3d', emissiveIntensity: .6 }); d.ind = box(6, 6, 2, d.ar, -10, 26, 10); g.add(d.ind);
+    const lb = label3D('2 CHIỀU', 40, '#7c8794'); lb.position.set(0, 10.7, 30); g.add(lb);
+    return { g, d };
+  },
+  term() {
+    const g = new T.Group(); g.add(box(108, 34, 16, M('#3a4049'))); g.add(box(100, 6, 2, M('#c9a227', { m: .7, r: .3 }), 0, 6, 16));
+    [-39, -13, 13, 39].forEach(x => { g.add(cyl(7, 4, M('#b9a46a', { m: .8, r: .3 }), x, -4, 16)); g.add(box(8, 2, 1, M('#5a4a20'), x, -4, 20)); });
+    return { g, d: {} };
+  },
+  bulb() {
+    const g = new T.Group(), d = {};
+    g.add(cyl(18, 24, WHITE(), 0, 16, 0)); g.add(cyl(13, 14, STEEL(), 0, 16, 24));
+    d.m = new T.MeshStandardMaterial({ color: '#fff6d8', emissive: '#ffcf6b', emissiveIntensity: 0, transparent: true, opacity: .55, roughness: .1 });
+    const gl = mesh(new T.SphereGeometry(27, 32, 20), d.m, 0, 62, 16); g.add(gl);
+    d.fil = new T.MeshStandardMaterial({ color: '#8a6d3b', emissive: '#ffe08a', emissiveIntensity: 0 }); g.add(box(3, 3, 22, d.fil, 0, 16, 46));
+    d.l = new T.PointLight('#ffd68a', 0, 9, 2); d.l.position.set(0, 62, 16); d.l.castShadow = false; g.add(d.l);
+    return { g, d };
+  },
+  fan() {
+    const g = new T.Group(), d = {};
+    g.add(cyl(36, 8, M('#3b4350'), 0, 40)); g.add(cyl(5, 80, M('#58616e', { m: .5 }), 0, 40, 8));
+    const mot = cyl(15, 28, M('#c8ced6', { m: .4 }), 0, 0, 0); mot.rotation.x = Math.PI / 2; mot.position.set(0, 96, 32); g.add(mot);
+    d.bl = new T.Group(); d.bl.position.set(0, 96, 48);
+    for (let i = 0; i < 3; i++) { const b = mesh(new T.SphereGeometry(1, 16, 8), M('#5fa8ff', { r: .3, t: .9 })); b.scale.set(12, 22, 2); b.position.set(Math.sin(i * 2.094) * 22, Math.cos(i * 2.094) * 22, 0); b.rotation.z = -i * 2.094; d.bl.add(b); }
+    d.bl.add(cyl(8, 6, M('#c8ced6'), 0, 0, 0)); d.bl.children.at(-1).rotation.x = Math.PI / 2; g.add(d.bl);
+    const guard = mesh(new T.TorusGeometry(46, 1.6, 8, 48), M('#8a95a3', { m: .6 }), 0, 96, 46); g.add(guard);
+    for (let i = 0; i < 12; i++) { const s = box(1.2, 1.2, 92, M('#8a95a3', { m: .6 }), 0, 0, 0); s.position.set(0, 96, 52); s.rotation.z = i * Math.PI / 12; g.add(s); }
+    return { g, d };
+  },
+  heater() {
+    const g = new T.Group(), d = {};
+    g.add(cyl(42, 112, WHITE(), 0, -2, 0, 40)); g.add(mesh(new T.SphereGeometry(42, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2), WHITE(), 0, 112, -2));
+    g.add(cyl(42.5, 8, M('#2f8bff'), 0, -2, 70, 40));
+    d.ind = new T.MeshStandardMaterial({ color: '#4b5563', emissive: '#ff4d4f', emissiveIntensity: 0 }); g.add(box(8, 3, 8, d.ind, 0, 40, 40));
+    const lb = label3D('2000W', 40, '#4b5563'); lb.position.set(0, 133, -2); g.add(lb);
+    d.badge = box(16, 16, 16, M('#ffb020', { e: '#ffb020', ei: .8 }), 30, -40, 120); d.badge.visible = false; g.add(d.badge);
+    return { g, d };
+  },
+  socket() {
+    const g = new T.Group(), d = {};
+    g.add(act(box(76, 76, 12, M('#f3f4f6', { r: .35 })), 'plug')); g.add(act(cyl(26, 2, M('#e4e7eb'), 0, 0, 12), 'plug'));
+    [-11, 11].forEach(x => g.add(cyl(3.5, 1, M('#111'), x, 0, 14))); g.add(box(6, 6, 1, M('#6c7480', { m: .8 }), 0, -16, 14));
+    d.plug = new T.Group(); d.plug.add(act(box(44, 34, 26, M('#2b2f35', { r: .5 }), 0, 0, 14), 'plug'));
+    d.led = new T.MeshStandardMaterial({ color: '#552', emissive: '#ffb020', emissiveIntensity: 0 }); d.plug.add(box(6, 4, 2, d.led, 0, -8, 40));
+    const cab = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 30, 16), new T.Vector3(0, 20, 40), new T.Vector3(10, 4, 70), new T.Vector3(40, 3, 100)]), 24, 4, 8), M('#2b2f35')); d.plug.add(cab);
+    const lb = label3D('Tải 1200W', 70, '#ffb37a'); lb.position.set(30, .8, 110); d.plug.add(lb); g.add(d.plug);
+    d.badge = box(14, 14, 14, M('#ffb020', { e: '#ffb020', ei: .8 }), 34, -34, 14); d.badge.visible = false; g.add(d.badge);
+    return { g, d };
+  },
+  bell() {
+    const g = new T.Group(), d = {}; g.add(box(60, 58, 30, M('#f1ede4', { r: .5 })));
+    d.b = mesh(new T.SphereGeometry(18, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M('#d4a637', { m: .8, r: .25 }), 0, 30, -2); g.add(d.b);
+    return { g, d };
+  },
+  bellbtn() {
+    const g = new T.Group(), d = {}; g.add(box(44, 60, 10, M('#f3f4f6', { r: .35 }))); g.add(cyl(13, 3, M('#d9dde2'), 0, 0, 10));
+    d.cap = act(cyl(9, 7, M('#ffb020', { r: .4 }), 0, 0, 12), 'press'); g.add(d.cap);
+    return { g, d };
+  }
+};
+const D3 = {
+  esp32(c, d, v) { const b = v ? v.io2 : 0; d.io2.emissiveIntensity = b * 4; d.l.intensity = b * 1.5; },
+  led(c, d, v) { const b = v ? v.b : 0; d.m.emissiveIntensity = b * 3; d.m.opacity = .6 + .4 * b; d.l.intensity = b * 3.5; },
+  button(c, d) { d.cap.position.y = c.props.pressed ? 10 : 14.5; },
+  pot(c, d) { d.k.rotation.y = -rad(-135 + 270 * c.props.value); },
+  buzzer(c, d, v, t) { const s = v && v.f ? 1 + .03 * Math.sin(t / 8) : 1; d.b.scale.set(s, 1, s); },
+  servo(c, d) { d.arm.rotation.y = -rad((c._ang ?? 90) - 90); },
+  oled(c, d, v) { const on = v && v.on; if (on && d.ver !== RT.oledVer) { d.tex.needsUpdate = true; d.ver = RT.oledVer; } d.scr.material = on ? d.on : d.off; },
+  src(c, d) { d.lev.position.z = c.props.on ? -20 : 10; d.lamp.color.set(c.props.on ? '#3ddc84' : '#ff4d4f'); d.lamp.emissive.set(c.props.on ? '#3ddc84' : '#ff4d4f'); },
+  mcb(c, d, v, t) { d.lev.rotation.x = c.props.on ? -.45 : .45; d.win.color.set(c.props.on ? '#e53935' : '#43a047'); d.win.emissive.set(c.props.on ? '#e53935' : '#43a047'); d.body.material = v && v.ol && Math.sin(t / 80) > 0 ? M('#ffcf9a', { e: '#ff4d4f', ei: .5 }) : WHITE(); },
+  sw1(c, d) { d.rk.rotation.x = c.props.on ? -.22 : .22; },
+  sw2(c, d) { d.rk.rotation.x = c.props.pos === 1 ? -.22 : .22; d.ind.position.x = c.props.pos === 1 ? -10 : 10; },
+  bulb(c, d, v) { const r = Math.min(1, v ? v.r : 0); d.m.emissiveIntensity = r * 2.6; d.m.opacity = .55 + .35 * r; d.fil.emissiveIntensity = r * 3; d.l.intensity = r * 9; },
+  fan(c, d) { d.bl.rotation.z = -rad(c._ang || 0); },
+  heater(c, d, v) { d.ind.emissiveIntensity = v && v.r > .05 ? 2.5 : 0; d.badge.visible = !!(v && v.noPE); },
+  socket(c, d, v) { d.plug.visible = !!c.props.plugged; d.led.emissiveIntensity = v && v.r > .05 ? 3 : 0; d.badge.visible = !!(v && v.noPE); },
+  bell(c, d, v, t) { d.b.rotation.z = c._ring > 0 ? Math.sin(t / 25) * .18 : 0; },
+  bellbtn(c, d) { d.cap.position.y = c.props.pressed ? 8 : 12 + 3.5; }
+};
+function pinMat(role) { return role ? M(ROLEC[role], { m: .3, r: .4 }) : GOLD(); }
+function build3DComp(c) {
+  const def = DEF[c.type]; const { g, d } = B3[c.type](c);
+  const grp = new T.Group(); grp.add(g); grp.userData.cid = c.id; grp.userData.d = d;
+  for (const p of def.pins) {
+    const role = def.tab === 'ac' ? acRole(p.n) : null;
+    const post = cyl(def.tab === 'ac' ? 5 : 3.2, 8, pinMat(role), p.x, p.y, 0, 12); post.userData.pin = p.n; grp.add(post);
+    if (def.tab === 'ac') grp.add(cyl(6.5, 2, M('#9a8a55', { m: .8, r: .3 }), p.x, p.y, 0, 16));
+    const hit = new T.Mesh(new T.CylinderGeometry(10, 10, 16, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.set(p.x, 8, p.y); hit.userData.pin = p.n; grp.add(hit);
+  }
+  const lb = label3D(c.id, 70, '#6f7f92'); lb.position.set(-def.w / 2 + 20, .6, -def.h / 2 - 12); grp.add(lb);
+  grp.position.set(c.x, 0, c.y); grp.rotation.y = -rad(c.rot);
+  return grp;
+}
+function wire3DCurve(w) {
+  const e = wireEnds(w); if (!e) return null; const H = 8;
+  const dist = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); const out = Math.min(40, dist * .25) + 8;
+  const lift = 14 + Math.min(70, dist * .14);
+  const P = (x, y, z) => new T.Vector3(x, y, z);
+  const pts = [P(e.a[0], H, e.a[1]), P(e.a[0] + e.da[0] * out * .5, H + lift * .45, e.a[1] + e.da[1] * out * .5), P((e.a[0] + e.b[0]) / 2 + (e.da[0] + e.db[0]) * out * .35, H + lift, (e.a[1] + e.b[1]) / 2 + (e.da[1] + e.db[1]) * out * .35), P(e.b[0] + e.db[0] * out * .5, H + lift * .45, e.b[1] + e.db[1] * out * .5), P(e.b[0], H, e.b[1])];
+  return new T.CatmullRomCurve3(pts, false, 'centripetal');
+}
+let peTex = null;
+function wireMat(w, sel) {
+  if (w.pe) { peTex ||= canvasTex(64, 8, (g) => { g.fillStyle = '#3aa64a'; g.fillRect(0, 0, 64, 8); g.fillStyle = '#f2d43a'; g.fillRect(0, 0, 32, 8); }); const t = peTex.clone(); t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return new T.MeshStandardMaterial({ map: t, roughness: .45, emissive: sel ? '#ffffff' : '#000', emissiveIntensity: sel ? .35 : 0 }); }
+  return new T.MeshStandardMaterial({ color: w.color === '#1d2026' ? '#22262d' : w.color, roughness: .42, emissive: sel ? '#ffffff' : '#000', emissiveIntensity: sel ? .35 : 0 });
+}
+function buildWire3D(w) {
+  const cv = wire3DCurve(w); if (!cv) return null; const len = cv.getLength();
+  const sel = S.sel && S.sel.kind === 'wire' && S.sel.id === w.id;
+  const m = new T.Mesh(new T.TubeGeometry(cv, Math.max(24, Math.round(len / 6)), 2.3, 8), wireMat(w, sel)); m.castShadow = true; m.userData.wire = w.id;
+  if (w.pe) m.material.map.repeat.set(len / 18, 1);
+  return m;
+}
+function rebuild3D() {
+  if (!R3) return; const { root } = R3;
+  for (const ch of [...root.children]) { root.remove(ch); ch.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  R3.objs.clear(); R3.wires.clear();
+  for (const c of B().comps) { const g = build3DComp(c); root.add(g); R3.objs.set(c.id, g); }
+  for (const w of B().wires) { const m = buildWire3D(w); if (m) { root.add(m); R3.wires.set(w.id, m); } }
+  R3.table.material.map = S.tab === 'esp' ? R3.texESP : R3.texAC; R3.table.material.needsUpdate = true;
+  R3.builtVer = S.ver; R3.builtTab = S.tab; highlight3D(); update3DWiring();
+}
+function refreshWires3D(cid) {
+  for (const w of B().wires) {
+    if (cid && !w.a.startsWith(cid + ':') && !w.b.startsWith(cid + ':')) continue;
+    const old = R3.wires.get(w.id); if (old) { R3.root.remove(old); old.geometry.dispose(); }
+    const m = buildWire3D(w); if (m) { R3.root.add(m); R3.wires.set(w.id, m); }
+  }
+}
+let selBox = null;
+function highlight3D() {
+  if (!R3) return; if (selBox) { selBox.parent && selBox.parent.remove(selBox); selBox = null; }
+  refreshWires3D();
+  const s = S.sel; if (!s || s.kind !== 'comp') return; const g = R3.objs.get(s.id); if (!g) return; const d = DEF[byId(s.id).type];
+  selBox = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(d.w + 14, 2, d.h + 14)), new T.LineBasicMaterial({ color: '#3fb6ff' })); selBox.position.y = 1; g.add(selBox);
+}
+function update3DWiring() { drawTmp3D(); }
+function fit3D() {
+  if (!R3) return; const cs = B().comps; let x0 = -200, y0 = -200, x1 = 200, y1 = 200;
+  if (cs.length) { x0 = y0 = 1e9; x1 = y1 = -1e9; for (const c of cs) { const d = DEF[c.type], r = Math.max(d.w, d.h) / 2; x0 = Math.min(x0, c.x - r); x1 = Math.max(x1, c.x + r); y0 = Math.min(y0, c.y - r); y1 = Math.max(y1, c.y + r); } }
+  const cx = (x0 + x1) / 2 * KS, cz = (y0 + y1) / 2 * KS, sx = (x1 - x0) * KS, sz = (y1 - y0) * KS, size = Math.max(sx, sz);
+  const tf = 2 * Math.tan(rad(R3.camera.fov / 2)); const dist = Math.max(sx / (tf * R3.camera.aspect), sz * .8 / tf) * 1.08 + 1.5;
+  R3.controls.target.set(cx, 0, cz + size * .05); R3.camera.position.set(cx - dist * .12, dist * .78, cz + dist * .72); R3.controls.update();
+  const sc = R3.sun.shadow.camera, h = size * .75 + 4; sc.left = -h; sc.right = h; sc.top = h; sc.bottom = -h; sc.near = 1; sc.far = 80; sc.updateProjectionMatrix();
+  R3.sun.position.set(cx - 8, 24, cz + 14); R3.sun.target.position.set(cx, 0, cz);
+}
+function frame3D(t, dt) {
+  if (!R3) return;
+  if (R3.builtVer !== S.ver || R3.builtTab !== S.tab) rebuild3D();
+  const V = S.tab === 'esp' ? ESPV : ACR.vis;
+  for (const c of B().comps) { const g = R3.objs.get(c.id); if (g && D3[c.type]) D3[c.type](c, g.userData.d, V[c.id], t); }
+  // sparks
+  for (const sp of sparks) {
+    if (sp.tab !== S.tab) continue; let o = R3.sp.get(sp.id); const age = (t - sp.t0) / 1000;
+    if (!o) {
+      const N = 90, pos = new Float32Array(N * 3), vel = [];
+      for (let i = 0; i < N; i++) { pos.set([sp.x * KS, .3, sp.y * KS], i * 3); const a = Math.random() * 6.283, s = .8 + Math.random() * 3.5; vel.push([Math.cos(a) * s, 2 + Math.random() * 5, Math.sin(a) * s]); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const pts = new T.Points(geo, new T.PointsMaterial({ color: '#ffd36b', size: .14, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+      const L = new T.PointLight('#ffb347', 30, 8, 2); L.position.set(sp.x * KS, .8, sp.y * KS);
+      o = { pts, vel, L }; R3.fx.add(pts); R3.fx.add(L); R3.sp.set(sp.id, o);
+    }
+    const p = o.pts.geometry.attributes.position;
+    for (let i = 0; i < o.vel.length; i++) { const v = o.vel[i]; v[1] -= 9.8 * dt; p.array[i * 3] += v[0] * dt; p.array[i * 3 + 1] = Math.max(.02, p.array[i * 3 + 1] + v[1] * dt); p.array[i * 3 + 2] += v[2] * dt; }
+    p.needsUpdate = true; o.pts.material.opacity = Math.max(0, 1 - age); o.L.intensity = Math.max(0, 30 * (1 - age * 2.5)) * (Math.random() * .6 + .7);
+  }
+  for (const [id, o] of R3.sp) if (!sparks.find(s => s.id === id && s.tab === S.tab)) { R3.fx.remove(o.pts); R3.fx.remove(o.L); o.pts.geometry.dispose(); R3.sp.delete(id); }
+  R3.controls.update(); R3.renderer.render(R3.scene, R3.camera);
+}
+// ---- 3D picking & interaction ----
+function pick3D(e) {
+  const r = R3.renderer.domElement.getBoundingClientRect();
+  R3.ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); R3.ray.setFromCamera(R3.ptr, R3.camera);
+  const hits = R3.ray.intersectObjects(R3.root.children, true);
+  for (const h of hits) {
+    let o = h.object, a = null, pin = null, cid = null, wire = null;
+    while (o && o !== R3.root) { if (o.userData.act && !a) a = o.userData.act; if (o.userData.pin && !pin) pin = o.userData.pin; if (o.userData.wire) wire = o.userData.wire; if (o.userData.cid) { cid = o.userData.cid; break; } o = o.parent; }
+    if (cid || wire) return { cid, act: a, pin, wire, point: h.point };
+  }
+  return null;
+}
+function ground3D(e) {
+  const r = R3.renderer.domElement.getBoundingClientRect();
+  R3.ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); R3.ray.setFromCamera(R3.ptr, R3.camera);
+  const v = new T.Vector3(); return R3.ray.ray.intersectPlane(R3.plane, v) ? [v.x / KS, v.z / KS] : null;
+}
+let drag3 = null;
+function bind3DEvents(el, controls) {
+  el.addEventListener('pointerdown', e => {
+    AU.init(); if (e.button !== 0) return; const h = pick3D(e);
+    if (!h) { if (S.wiring) { const g = ground3D(e); const k = g && nearestPin(g[0], g[1], 24, S.wiring.a); if (k) { controls.enabled = false; drag3 = { kind: 'none' }; pinClick(k); return; } S.wiring = null; update3DWiring(); } else if (S.sel) { select(null); } return; }
+    if (h.pin && h.cid) { controls.enabled = false; const key = K(h.cid, h.pin), starting = !S.wiring; pinClick(key); drag3 = starting && S.wiring ? { kind: 'wire', key, sx: e.clientX, sy: e.clientY, moved: false } : { kind: 'none' }; el.setPointerCapture(e.pointerId); return; }
+    if (h.wire) { select({ kind: 'wire', id: h.wire }); return; }
+    const c = byId(h.cid); if (!c) return; controls.enabled = false;
+    if (!S.sel || S.sel.id !== c.id) { S.sel = { kind: 'comp', id: c.id }; highlight3D(); refreshProps(); }
+    if (h.act && !S.tester) { drag3 = { kind: 'act', c, act: h.act, sy: e.clientY, sx: e.clientX, v0: c.props.value, moved: false }; if (h.act === 'press') doAct(c, 'press', 'down'); }
+    else { const g = ground3D(e); drag3 = { kind: 'comp', c, ox: c.x - (g ? g[0] : c.x), oy: c.y - (g ? g[1] : c.y), sx: e.clientX, sy: e.clientY, moved: false }; }
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (S.wiring) { const g = ground3D(e); if (g) { S.wiring.pt = g; drawTmp3D(); } }
+    if (drag3 && drag3.kind === 'wire') { if (Math.hypot(e.clientX - drag3.sx, e.clientY - drag3.sy) > 6) drag3.moved = true; return; }
+    if (!drag3) { const h = R3 ? pick3D(e) : null; probe(e, h ? (h.pin && h.cid ? K(h.cid, h.pin) : h.wire ? (B().wires.find(w => w.id === h.wire) || {}).a : null) : null, h && h.pin ? 'pin' : 'wire'); return; }
+    if (drag3.kind === 'act' && drag3.act === 'knob') { drag3.c.props.value = clamp(drag3.v0 - (e.clientY - drag3.sy) / 150 + (e.clientX - drag3.sx) / 300, 0, 1); drag3.moved = true; refreshPropsValues(); return; }
+    if (drag3.kind === 'comp') {
+      const mv = Math.hypot(e.clientX - drag3.sx, e.clientY - drag3.sy); if (!drag3.moved && mv > 3) { drag3.moved = true; pushUndo(); }
+      if (drag3.moved) { const g = ground3D(e); if (!g) return; const c = drag3.c; c.x = snap(g[0] + drag3.ox); c.y = snap(g[1] + drag3.oy); const o = R3.objs.get(c.id); o.position.set(c.x, 0, c.y); refreshWires3D(c.id); }
+    }
+  });
+  const up = (e) => {
+    controls.enabled = true; if (!drag3) return; const d = drag3; drag3 = null;
+    if (d.kind === 'wire') {
+      if (d.moved && S.wiring && S.wiring.a === d.key) { const h = pick3D(e); let k = h && h.pin && h.cid ? K(h.cid, h.pin) : null; if (!k) { const g = ground3D(e); k = g && nearestPin(g[0], g[1], 26, d.key); } if (k && k !== d.key) pinClick(k); else { S.wiring = null; update3DWiring(); } }
+      return;
+    }
+    if (d.kind === 'act') { if (d.act === 'press') doAct(d.c, 'press', 'up'); else if (!d.moved) doAct(d.c, d.act, 'click'); else save(); }
+    if (d.kind === 'comp' && d.moved) { S.ver++; R3.builtVer = S.ver; save(); acDirty = true; }
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', hideTip);
+}
+function drawTmp3D() {
+  if (!R3) return; if (R3.tmp) { R3.root.remove(R3.tmp); R3.tmp.geometry.dispose(); R3.tmp = null; }
+  if (!S.wiring || !S.wiring.pt) return; const [cid, pn] = S.wiring.a.split(':'); const c = byId(cid); if (!c) return;
+  const a = pinPos(c, pn), b = S.wiring.pt;
+  const cv = new T.CatmullRomCurve3([new T.Vector3(a[0], 8, a[1]), new T.Vector3((a[0] + b[0]) / 2, 40, (a[1] + b[1]) / 2), new T.Vector3(b[0], 4, b[1])]);
+  R3.tmp = new T.Mesh(new T.TubeGeometry(cv, 24, 1.6, 6), new T.MeshBasicMaterial({ color: '#3fb6ff', transparent: true, opacity: .7 })); R3.root.add(R3.tmp);
+}
+// ---------- palette ----------
+const PREFIX = { esp32: 'ESP', led: 'LED', resistor: 'R', button: 'BTN', pot: 'POT', buzzer: 'BZ', servo: 'SV', dht22: 'DHT', oled: 'OLED', src: 'NGUON', mcb: 'MCB', sw1: 'CT', sw2: 'CT2C', term: 'CAU', bulb: 'DEN', fan: 'QUAT', heater: 'BNL', socket: 'OC', bell: 'CHUONG', bellbtn: 'NUT' };
+function newId(type) { const p = PREFIX[type]; let n = 1; while (B().comps.some(c => c.id === p + n)) n++; return p + n; }
+function iconSVG(type) { const d = DEF[type]; const c = { id: 'x', type, x: 0, y: 0, rot: 0, props: structuredClone(d.props || {}) }; const m = 10; return `<svg viewBox="${-d.w / 2 - m} ${-d.h / 2 - m} ${d.w + 2 * m} ${d.h + 2 * m}" aria-hidden="true">${d.svg(c)}${d.pins.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#d4b25a"/>`).join('')}</svg>`; }
+function renderPalette() {
+  $('#palette').innerHTML = PALETTE[S.tab].map(([h, items]) => `<h3>${h}</h3>` + items.map(t => `<div class="pitem" data-type="${t}" title="Kéo vào bảng hoặc bấm để thêm">${iconSVG(t)}<span>${esc(DEF[t].name)}<small>${esc(DEF[t].sub)}</small></span></div>`).join('')).join('')
+    + `<p class="ptip">${S.tab === 'esp' ? 'Kéo linh kiện vào bảng. Nối dây: kéo từ chân này sang chân kia, hoặc bấm 2 chân lần lượt. Nút nhấn và biến trở thao tác trực tiếp; chọn DHT22 để chỉnh nhiệt độ.' : 'Đấu dây L qua công tắc, N về thẳng tải, PE vào vỏ kim loại. Thử đấu nhầm L với N để xem MCB bảo vệ.'}</p>`;
+}
+let pdrag = null;
+$('#palette').addEventListener('pointerdown', e => {
+  const it = e.target.closest('.pitem'); if (!it) return; e.preventDefault(); AU.init();
+  pdrag = { type: it.dataset.type, sx: e.clientX, sy: e.clientY, ghost: null };
+  it.setPointerCapture(e.pointerId);
+});
+$('#palette').addEventListener('pointermove', e => {
+  if (!pdrag) return;
+  if (!pdrag.ghost && Math.hypot(e.clientX - pdrag.sx, e.clientY - pdrag.sy) > 5) { pdrag.ghost = document.createElement('div'); pdrag.ghost.className = 'ghost'; pdrag.ghost.innerHTML = iconSVG(pdrag.type); document.body.appendChild(pdrag.ghost); }
+  if (pdrag.ghost) { pdrag.ghost.style.left = e.clientX + 'px'; pdrag.ghost.style.top = e.clientY + 'px'; }
+});
+$('#palette').addEventListener('pointerup', e => {
+  if (!pdrag) return; const d = pdrag; pdrag = null; if (d.ghost) d.ghost.remove();
+  const st = $('#stage').getBoundingClientRect();
+  let pos = null;
+  if (!d.ghost) { // click → centre of view
+    if (S.view === '3d' && R3) pos = [R3.controls.target.x / KS, R3.controls.target.z / KS];
+    else { const c = S.cam[S.tab]; pos = [(st.width / 2 - c.x) / c.z, (st.height / 2 - 40 - c.y) / c.z]; }
+    pos[0] += (Math.random() - .5) * 60; pos[1] += (Math.random() - .5) * 60;
+  } else if (e.clientX > st.left && e.clientX < st.right && e.clientY > st.top && e.clientY < st.bottom) {
+    if (S.view === '3d' && R3) pos = ground3D(e); else pos = s2w(e);
+  }
+  if (pos) addComp(d.type, pos[0], pos[1]);
+});
+function addComp(type, x, y) {
+  const d = DEF[type];
+  if (d.unique && B().comps.some(c => c.type === type)) { toast('Chỉ được 1 ' + d.name, 'Bảng mạch đã có thiết bị này.', 'info', 3000); return; }
+  pushUndo();
+  const c = { id: newId(type), type, x: snap(x), y: snap(y), rot: 0, props: structuredClone(d.props || {}) };
+  B().comps.push(c); S.sel = { kind: 'comp', id: c.id }; bump(); EN = null; markESP();
+  render2D(); if (S.view === '3d') rebuild3D(); refreshProps();
+}
+
+// ---------- properties panel ----------
+function refreshProps() {
+  const el = $('#props'), s = S.sel;
+  if (!s) { el.innerHTML = '<div class="empty">Chọn một linh kiện hoặc dây để xem và chỉnh thuộc tính.</div>'; return; }
+  if (s.kind === 'wire') {
+    const w = B().wires.find(x => x.id === s.id); if (!w) { el.innerHTML = ''; return; }
+    const cols = S.tab === 'ac' ? [['#e0412f', 'L – đỏ'], ['#7b3f1a', 'L – nâu'], ['#2f6fe8', 'N – xanh'], ['#3aa64a', 'PE – vàng xanh'], ['#1d2026', 'Đen']] : [['#e53935', 'Đỏ'], ['#1d2026', 'Đen'], ['#2eb872', 'Xanh lá'], ['#f5c518', 'Vàng'], ['#3b8bff', 'Xanh dương'], ['#ff8a3d', 'Cam'], ['#b46bff', 'Tím'], ['#f2f2f2', 'Trắng']];
+    el.innerHTML = `<div class="pname">Dây dẫn <small>${esc(w.a)} ⟷ ${esc(w.b)}</small></div>
+      <div class="prow"><label>Màu dây</label><div class="chips">${cols.map(([c, n]) => `<button class="sw${w.color === c ? ' on' : ''}" title="${n}" data-col="${c}" style="background:${c === '#3aa64a' ? 'repeating-linear-gradient(45deg,#3aa64a 0 5px,#f2d43a 5px 10px)' : c}"></button>`).join('')}</div></div>
+      <div class="prow"><button class="btn" id="pDel">Xóa dây</button></div>`;
+    el.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { w.color = b.dataset.col; w.pe = w.color === '#3aa64a' && S.tab === 'ac'; save(); render2D(); if (R3) refreshWires3D(); refreshProps(); });
+    $('#pDel').onclick = deleteSel; return;
+  }
+  const c = byId(s.id); if (!c) { el.innerHTML = ''; return; } const d = DEF[c.type];
+  let h = `<div class="pname">${esc(d.name)} <small>${esc(c.id)}</small></div>`;
+  const row = (lab, inner) => `<div class="prow"><label>${lab}</label>${inner}</div>`;
+  switch (c.type) {
+    case 'led': h += row('Màu LED', `<select id="pColor">${Object.keys(LEDC).map(k => `<option value="${k}"${c.props.color === k ? ' selected' : ''}>${LEDN[k]}</option>`).join('')}</select>`); break;
+    case 'resistor': h += row('Giá trị', `<select id="pOhm">${[100, 220, 330, 470, 1000, 4700, 10000].map(o => `<option value="${o}"${c.props.ohm == o ? ' selected' : ''}>${fmtOhm(o)}</option>`).join('')}</select>`); break;
+    case 'pot': h += row('Vị trí trục', `<input type="range" id="pVal" min="0" max="1" step=".01" value="${c.props.value}"><output id="oVal"></output>`); break;
+    case 'dht22': h += row('Nhiệt độ', `<input type="range" id="pT" min="-10" max="80" step=".5" value="${c.props.temp}"><output id="oT"></output>`) + row('Độ ẩm', `<input type="range" id="pH" min="0" max="100" step="1" value="${c.props.hum}"><output id="oH"></output>`); break;
+    case 'button': case 'bellbtn': h += `<div class="help">Nhấn giữ nút ngay trên bảng mạch (2D hoặc 3D).</div>`; break;
+    case 'servo': h += `<div class="help">Nối SIG vào GPIO, VCC vào VIN (5V), GND vào GND. Dùng <code>myServo.attach(pin)</code> và <code>write(góc)</code>.</div>`; break;
+    case 'oled': h += `<div class="help">I²C mặc định: SDA → GPIO21, SCL → GPIO22, địa chỉ 0x3C.</div>`; break;
+    case 'src': case 'mcb': case 'sw1': h += row('Trạng thái', `<button class="chip on" id="pTog">${c.props.on ? 'Đang ĐÓNG – bấm để ngắt' : 'Đang NGẮT – bấm để đóng'}</button>`); break;
+    case 'sw2': h += row('Vị trí', `<button class="chip on" id="pTog">Đang nối C → ${c.props.pos} (bấm để đảo)</button>`); break;
+    case 'socket': h += row('Phích cắm', `<button class="chip on" id="pPlug">${c.props.plugged ? 'Đã cắm tải 1200W – rút ra' : 'Chưa cắm – cắm tải 1200W'}</button>`); break;
+  }
+  if (d.tab === 'ac' && c.type !== 'src') { const p = ACR.vis[c.id]?.p; if (p != null && { bulb: 1, fan: 1, heater: 1, socket: 1, bell: 1 }[c.type]) h += row('Công suất', `<span style="font:12px var(--mono)" id="oP">${Math.round(p)} W</span>`); }
+  if (c.type === 'mcb') h += row('Dòng qua MCB', `<span style="font:12px var(--mono)" id="oI">${(ACR.mcbI[c.id] || 0).toFixed(2)} A</span>`);
+  h += `<div class="prow" style="margin-top:10px"><button class="btn" id="pRot">↻ Xoay 90°</button><button class="btn" id="pDel">Xóa</button></div>`;
+  el.innerHTML = h;
+  const on = (id, ev, f) => { const x = $('#' + id); if (x) x.addEventListener(ev, f); };
+  on('pColor', 'change', e => { c.props.color = e.target.value; bump(); rerenderComp(c); renderPalette(); });
+  on('pOhm', 'change', e => { c.props.ohm = +e.target.value; bump(); rerenderComp(c); });
+  on('pVal', 'input', e => { c.props.value = +e.target.value; refreshPropsValues(); save(); });
+  on('pT', 'input', e => { c.props.temp = +e.target.value; refreshPropsValues(); save(); });
+  on('pH', 'input', e => { c.props.hum = +e.target.value; refreshPropsValues(); save(); });
+  on('pTog', 'click', () => doAct(c, 'toggle', 'click')); on('pPlug', 'click', () => doAct(c, 'plug', 'click'));
+  on('pRot', 'click', rotateSel); on('pDel', 'click', deleteSel);
+  refreshPropsValues();
+}
+function refreshPropsValues() {
+  const s = S.sel; if (!s || s.kind !== 'comp') return; const c = byId(s.id); if (!c) return;
+  const o = (id, v) => { const x = $('#' + id); if (x) x.textContent = v; };
+  if (c.type === 'pot') { o('oVal', Math.round(c.props.value * 100) + '%'); const r = $('#pVal'); if (r && document.activeElement !== r) r.value = c.props.value; }
+  if (c.type === 'dht22') { o('oT', (+c.props.temp).toFixed(1) + ' °C'); o('oH', Math.round(c.props.hum) + ' %'); }
+}
+
+// ---------- undo / save ----------
+const UNDO = { esp: [], ac: [] };
+function pushUndo() { const st = UNDO[S.tab]; st.push(JSON.stringify({ comps: B().comps, wires: B().wires })); if (st.length > 60) st.shift(); }
+function undo() {
+  const st = UNDO[S.tab]; if (!st.length) { toast('Không còn gì để hoàn tác', '', 'info', 1800); return; }
+  const o = JSON.parse(st.pop()); B().comps = o.comps; B().wires = o.wires; S.sel = null; S.wiring = null; bump(); EN = null; markESP();
+  render2D(); if (S.view === '3d') rebuild3D(); refreshProps();
+}
+const STORE = 'electrolab.studio.v1'; let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { const strip = b => ({ ...b, comps: b.comps.map(c => ({ id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot, props: c.props })) }); localStorage.setItem(STORE, JSON.stringify({ boards: { esp: strip(S.boards.esp), ac: strip(S.boards.ac) }, cam: S.cam, tab: S.tab, view: S.view })); } catch (e) { } }, 400); }
+function load() { try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && o.boards) return o; } catch (e) { } return null; }
+
+// ---------- samples ----------
+const SAMPLES = {
+  esp: {
+    blank: ['Dự án trống (tự sáng tạo)', () => ({ comps: [C('ESP', 'esp32', 0, 0)], wires: [] }), `// Dự án trống – tự do sáng tạo!
+// Kéo linh kiện từ kho bên trái, nối dây rồi viết code ở đây.
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Xin chào ElectroLab Studio!");
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);   // LED xanh trên bo (GPIO2)
+  delay(1000);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(1000);
+}
+`],
+    blink: ['Nháy LED', () => ({ comps: [C('ESP', 'esp32', 0, 0), C('R1', 'resistor', 200, 80, 0, { ohm: 220 }), C('LED1', 'led', 300, 40, 0, { color: 'red' })], wires: [W('ESP:D2', 'R1:1'), W('R1:2', 'LED1:A'), W('LED1:K', 'ESP:GND2')] }), `// Nháy LED – GPIO2 qua điện trở 220Ω
+#define LED_PIN 2
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  Serial.println("ElectroLab: Blink bắt đầu!");
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("LED: BẬT");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("LED: TẮT");
+  delay(500);
+}
+`],
+    button: ['Nút nhấn & LED', () => ({ comps: [C('ESP', 'esp32', 0, 0), C('BTN1', 'button', 200, 60), C('R1', 'resistor', 200, 160, 0, { ohm: 220 }), C('LED1', 'led', 300, 130, 0, { color: 'green' })], wires: [W('ESP:D4', 'BTN1:1'), W('BTN1:2', 'ESP:GND2'), W('ESP:D2', 'R1:1'), W('R1:2', 'LED1:A'), W('LED1:K', 'ESP:GND2')] }), `// Nút nhấn điều khiển LED (INPUT_PULLUP)
+const int BUTTON_PIN = 4;
+const int LED_PIN = 2;
+int lastState = HIGH;
+int count = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  Serial.println("Nhấn giữ nút đỏ để bật LED!");
+}
+
+void loop() {
+  int state = digitalRead(BUTTON_PIN);
+  digitalWrite(LED_PIN, state == LOW ? HIGH : LOW);
+  if (state != lastState) {
+    if (state == LOW) {
+      count++;
+      Serial.print("Nút được nhấn – lần thứ ");
+      Serial.println(count);
+    } else {
+      Serial.println("Nút đã nhả");
+    }
+    lastState = state;
+  }
+  delay(20);
+}
+`],
+    servo: ['Biến trở + Servo + OLED', () => ({ comps: [C('ESP', 'esp32', 0, 0), C('POT1', 'pot', -220, -120, 0, { value: .35 }), C('SV1', 'servo', 270, 150), C('OLED1', 'oled', 270, -60)], wires: [W('POT1:W', 'ESP:D34'), W('POT1:1', 'ESP:GND'), W('POT1:2', 'ESP:3V3'), W('SV1:SIG', 'ESP:D15'), W('SV1:VCC', 'ESP:VIN'), W('SV1:GND', 'ESP:GND2'), W('OLED1:SDA', 'ESP:D21'), W('OLED1:SCL', 'ESP:D22'), W('OLED1:VCC', 'ESP:3V3'), W('OLED1:GND', 'ESP:GND2')] }), `// Biến trở điều khiển Servo, hiển thị góc trên OLED
+#include <ESP32Servo.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+#define POT_PIN 34
+#define SERVO_PIN 15
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+Servo myServo;
+
+void setup() {
+  Serial.begin(115200);
+  myServo.attach(SERVO_PIN);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("Khong tim thay OLED!");
+  }
+  Serial.println("Xoay biến trở (kéo núm hoặc cuộn chuột) để điều khiển servo.");
+}
+
+void loop() {
+  int raw = analogRead(POT_PIN);          // 0..4095 (ADC 12-bit)
+  int angle = map(raw, 0, 4095, 0, 180);  // 0..180 độ
+  myServo.write(angle);
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println("ElectroLab Studio");
+  display.setTextSize(2);
+  display.setCursor(0, 18);
+  display.print(angle);
+  display.println(" deg");
+  display.fillRect(0, 42, map(angle, 0, 180, 0, 128), 4, SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 54);
+  display.print("ADC: ");
+  display.println(raw);
+  display.display();
+
+  Serial.print("ADC = ");
+  Serial.print(raw);
+  Serial.print("  ->  Goc servo = ");
+  Serial.println(angle);
+  delay(120);
+}
+`],
+    dht: ['Cảm biến nhiệt & Còi báo động', () => ({ comps: [C('ESP', 'esp32', 0, 0), C('DHT1', 'dht22', -230, -50, 0, { temp: 30, hum: 62 }), C('BZ1', 'buzzer', 220, -110), C('R1', 'resistor', 180, 60, 0, { ohm: 220 }), C('LED1', 'led', 290, 30, 0, { color: 'red' })], wires: [W('DHT1:DATA', 'ESP:D32'), W('DHT1:VCC', 'ESP:VIN'), W('DHT1:GND', 'ESP:GND'), W('BZ1:+', 'ESP:D18'), W('BZ1:-', 'ESP:GND2'), W('ESP:D4', 'R1:1'), W('R1:2', 'LED1:A'), W('LED1:K', 'ESP:GND2')] }), `// Giám sát nhiệt độ DHT22 – báo động bằng còi + LED
+#include <DHT.h>
+#define DHTPIN 32
+#define DHTTYPE DHT22
+#define BUZZER 18
+#define LED_ALARM 4
+const float NGUONG = 35.0;   // ngưỡng báo động (°C)
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  pinMode(LED_ALARM, OUTPUT);
+  Serial.println("Hệ thống giám sát nhiệt độ sẵn sàng.");
+  Serial.println("Mẹo: chọn cảm biến DHT22 rồi kéo thanh Nhiệt độ > 35 °C");
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    Serial.println("Lỗi đọc DHT22 – kiểm tra dây VCC/DATA/GND!");
+    delay(1000);
+    return;
+  }
+  Serial.print("Nhiệt độ: ");
+  Serial.print(t, 1);
+  Serial.print(" °C | Độ ẩm: ");
+  Serial.print(h, 1);
+  Serial.println(" %");
+
+  if (t > NGUONG) {
+    Serial.println("⚠ BÁO ĐỘNG: Quá nhiệt!");
+    for (int i = 0; i < 3; i++) {
+      digitalWrite(LED_ALARM, HIGH);
+      tone(BUZZER, 2200);
+      delay(150);
+      digitalWrite(LED_ALARM, LOW);
+      noTone(BUZZER);
+      delay(100);
+    }
+  } else {
+    digitalWrite(LED_ALARM, LOW);
+    noTone(BUZZER);
+    delay(1000);
+  }
+}
+`]
+  },
+  ac: {
+    lamp: ['Mạch đèn cơ bản', () => ({ comps: [C('NGUON1', 'src', 0, -260), C('MCB1', 'mcb', -170, -90), C('CT1', 'sw1', -60, 110, 0, { on: true }), C('DEN1', 'bulb', 130, 120)], wires: [W('NGUON1:L', 'MCB1:Lin'), W('NGUON1:N', 'MCB1:Nin'), W('MCB1:Lout', 'CT1:1'), W('CT1:2', 'DEN1:L'), W('MCB1:Nout', 'DEN1:N')] })],
+    stair: ['Mạch đèn cầu thang (2 công tắc 2 chiều)', () => ({ comps: [C('NGUON1', 'src', 0, -280), C('MCB1', 'mcb', -220, -110), C('CT2C1', 'sw2', -180, 120, 0, { pos: 1 }), C('CT2C2', 'sw2', 60, 120, 0, { pos: 1 }), C('DEN1', 'bulb', 230, -20)], wires: [W('NGUON1:L', 'MCB1:Lin'), W('NGUON1:N', 'MCB1:Nin'), W('MCB1:Lout', 'CT2C1:C'), W('CT2C1:1', 'CT2C2:1'), W('CT2C1:2', 'CT2C2:2'), W('CT2C2:C', 'DEN1:L'), W('MCB1:Nout', 'DEN1:N')] })],
+    living: ['Mạch phòng khách', () => ({
+      comps: [C('NGUON1', 'src', 0, -300), C('MCB1', 'mcb', -270, -130), C('CAU1', 'term', -140, 0), C('CAU2', 'term', 120, 0), C('CAU3', 'term', 340, 0), C('CT1', 'sw1', -360, 140, 0, { on: true }), C('CT2', 'sw1', -240, 140, 0, { on: true }), C('NUT1', 'bellbtn', -120, 140), C('DEN1', 'bulb', -360, 330), C('QUAT1', 'fan', -220, 330), C('CHUONG1', 'bell', -80, 330), C('OC1', 'socket', 100, 330, 0, { plugged: true, watt: 1200 })],
+      wires: [W('NGUON1:L', 'MCB1:Lin'), W('NGUON1:N', 'MCB1:Nin'), W('NGUON1:PE', 'CAU3:1'), W('MCB1:Lout', 'CAU1:1'), W('MCB1:Nout', 'CAU2:1'), W('CAU1:2', 'CT1:1'), W('CAU1:3', 'CT2:1'), W('CAU1:4', 'OC1:L'), W('CT2:1', 'NUT1:1'), W('CT1:2', 'DEN1:L'), W('CT2:2', 'QUAT1:L'), W('NUT1:2', 'CHUONG1:L'), W('CAU2:2', 'DEN1:N'), W('CAU2:3', 'QUAT1:N'), W('CAU2:4', 'OC1:N'), W('CAU2:4', 'CHUONG1:N'), W('CAU3:2', 'OC1:PE')]
+    })],
+    overload: ['Thử nghiệm quá tải (2 bình nóng lạnh)', () => ({ comps: [C('NGUON1', 'src', 0, -280), C('MCB1', 'mcb', -170, -120), C('CT1', 'sw1', -300, 120, 0, { on: true }), C('BNL1', 'heater', -180, 110), C('CT2', 'sw1', 40, 120, 0, { on: false }), C('BNL2', 'heater', 160, 110)], wires: [W('NGUON1:L', 'MCB1:Lin'), W('NGUON1:N', 'MCB1:Nin'), W('MCB1:Lout', 'CT1:1'), W('CT1:1', 'CT2:1'), W('CT1:2', 'BNL1:L'), W('CT2:2', 'BNL2:L'), W('MCB1:Nout', 'BNL1:N'), W('BNL1:N', 'BNL2:N'), W('NGUON1:PE', 'BNL1:PE'), W('BNL1:PE', 'BNL2:PE')] }), 'Bật công tắc CT2 để chạy bình thứ hai: 2 × 2000 W = 4000 W > 3520 W → MCB 16A sẽ nhảy sau khoảng 2 giây.'],
+    blank: ['Bảng điện trống', () => ({ comps: [C('NGUON1', 'src', 0, -200)], wires: [] })]
+  }
+};
+function C(id, type, x, y, rot = 0, props) { return { id, type, x, y, rot, props: { ...structuredClone(DEF[type].props || {}), ...(props || {}) } }; }
+function W(a, b) { return { a, b }; }
+function loadSample(tab, key) {
+  const smp = SAMPLES[tab][key]; const o = smp[1]();
+  const bd = S.boards[tab]; const prev = S.tab; S.tab = tab;
+  bd.comps = o.comps; bd.wires = [];
+  for (const w of o.wires) { const color = defaultWireColor(w.a, w.b); bd.wires.push({ id: 'w' + uid(), a: w.a, b: w.b, color, pe: tab === 'ac' && color === ROLEC.PE }); }
+  S.tab = prev;
+  if (tab === 'esp') { espStop(true); bd.code = smp[2]; $('#code').value = bd.code; updGutter(); }
+  if (tab === 'ac') { acEnergy = 0; olStart = {}; if (smp[2]) toast(smp[0], smp[2], 'info', 9000); }
+  S.sel = null; S.wiring = null; bump(); EN = null; markESP();
+}
+function renderSamples() {
+  $('#samples').innerHTML = `<option value="">Mạch mẫu…</option>` + Object.entries(SAMPLES[S.tab]).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('');
+}
+$('#samples').addEventListener('change', e => {
+  const k = e.target.value; if (!k) return; pushUndo(); loadSample(S.tab, k); e.target.value = '';
+  render2D(); refreshProps(); fitView();
+  if (S.view === '3d') rebuild3D();
+  toast('Đã tải: ' + SAMPLES[S.tab][k][0], S.tab === 'esp' ? 'Nhấn ▶ Chạy để mô phỏng. Ctrl+Z để quay lại mạch trước.' : 'Thao tác công tắc, MCB, phích cắm ngay trên bảng. Ctrl+Z để quay lại.', 'info', 4000);
+});
+$('#btnClear').addEventListener('click', () => { pushUndo(); loadSample(S.tab, 'blank'); render2D(); refreshProps(); fitView(); if (S.view === '3d') rebuild3D(); toast('Bảng trống', 'Đã dọn bảng. Ctrl+Z để khôi phục.', 'info', 3000); });
+
+// ---------- tabs & views ----------
+function setTab(t) {
+  if (S.tab === t) return; S.tab = t; S.sel = null; S.wiring = null; hideTip();
+  document.body.className = 'tab-' + t;
+  $('#tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (t !== 'esp') AU.stopAll();
+  if (t !== 'ac' && S.tester) toggleTester(false);
+  $('#tTester').style.display = t === 'ac' ? '' : 'none';
+  renderPalette(); renderSamples(); refreshProps(); render2D();
+  $('#hint').textContent = t === 'esp' ? 'Kéo nền để di chuyển · cuộn để thu phóng · kéo từ chân sang chân để nối dây · R xoay · Del xóa · Ctrl+Z hoàn tác' : 'Bật Bút thử điện rồi rê lên dây để dò dây nóng · bấm cần gạt MCB / công tắc · Ctrl+Z hoàn tác';
+  if (S.view === '3d') { rebuild3D(); fit3D(); }
+  save();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+async function setView(v) {
+  if (v === S.view) return;
+  if (v === '3d') { const ok = await ensure3D(); if (!ok) return; }
+  S.view = v; $('#stage').classList.toggle('is3d', v === '3d'); $('#seg').classList.toggle('r', v === '3d');
+  $('#seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#dFitL').textContent = v === '3d' ? 'Reset camera' : 'Vừa khung';
+  hideTip();
+  if (v === '3d') { resize3D(); rebuild3D(); if (!R3.fitted) { fit3D(); R3.fitted = true; } } else { render2D(); if (!S.cam[S.tab]) fit2D(); }
+  save();
+}
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+function fitView() { if (S.view === '3d') fit3D(); else fit2D(); }
+$('#dFit').addEventListener('click', fitView);
+function toggleTester(v) { S.tester = v ?? !S.tester; $('#tTester').classList.toggle('on', S.tester); $('#svg2d').style.cursor = S.tester ? 'crosshair' : ''; if (!S.tester) hideTip(); else S.wiring = null; }
+$('#tTester').addEventListener('click', () => toggleTester());
+$('#tRot').addEventListener('click', rotateSel); $('#tDel').addEventListener('click', deleteSel);
+document.addEventListener('keydown', e => {
+  const tg = e.target; if (tg.matches && tg.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+  else if (e.key === 'r' || e.key === 'R') rotateSel();
+  else if (e.key === 'Escape') { S.wiring = null; if (S.tester) toggleTester(false); select(null); if (R3) drawTmp3D(); }
+  else if (e.key === '2') setView('2d'); else if (e.key === '3') setView('3d');
+});
+
+// ---------- code editor & serial ----------
+const codeEl = $('#code'), gut = $('#gutter');
+function updGutter() { const n = codeEl.value.split('\n').length; let s = ''; for (let i = 1; i <= n; i++) s += i + '\n'; gut.textContent = s; gut.scrollTop = codeEl.scrollTop; }
+codeEl.addEventListener('input', () => { S.boards.esp.code = codeEl.value; updGutter(); save(); });
+codeEl.addEventListener('scroll', () => gut.scrollTop = codeEl.scrollTop);
+codeEl.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); const s = codeEl.selectionStart; codeEl.setRangeText('  ', s, codeEl.selectionEnd, 'end'); codeEl.dispatchEvent(new Event('input')); }
+  else if (e.key === 'Enter') { const s = codeEl.selectionStart; const line = codeEl.value.slice(0, s).split('\n').pop(); const ind = line.match(/^\s*/)[0] + (/\{\s*$/.test(line) ? '  ' : ''); e.preventDefault(); codeEl.setRangeText('\n' + ind, s, codeEl.selectionEnd, 'end'); codeEl.dispatchEvent(new Event('input')); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); espRun(); }
+});
+$('#bRun').addEventListener('click', () => { serFlush(); espRun(); });
+$('#bStop').addEventListener('click', () => espStop());
+$('#bClr').addEventListener('click', () => { $('#serial').innerHTML = ''; SER.curEl = null; SER.cur = ''; });
+$('#serialForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#serialIn').value; if (!RT.running) { toast('ESP32 chưa chạy', 'Nhấn ▶ Chạy trước khi gửi dữ liệu.', 'info', 2500); return; } RT.rx += v + '\n'; serialOut('» ' + v, 's'); $('#serialIn').value = ''; });
+function setRunUI(on) { $('#bRun').style.display = on ? 'none' : ''; $('#bStop').style.display = on ? '' : 'none'; }
+
+// ---------- meter, warnings, status ----------
+let lastWarnSig = '', shownEsp = new Set();
+function updateHUD() {
+  if (S.tab === 'ac') {
+    const R = ACR; const U = R.U ? R.U - R.I * .15 : 0;
+    $('#mV').firstChild.nodeValue = U.toFixed(0); $('#mA').firstChild.nodeValue = R.I.toFixed(2); $('#mW').firstChild.nodeValue = Math.round(R.P); $('#mK').firstChild.nodeValue = acEnergy.toFixed(4);
+    $('#mBar').style.width = Math.min(100, R.P / 4400 * 100) + '%';
+    const ws = [...R.warn];
+    for (const [id, t0] of Object.entries(olStart)) ws.unshift(['bad', `⏱ ${id === 'src' ? 'CB tổng' : id} đang chịu quá tải – sẽ nhảy sau ${Math.max(0, (2200 - (performance.now() - t0)) / 1000).toFixed(1)} s`]);
+    if (!ws.length) ws.push(['ok', R.U ? (R.P > 0 ? '✓ Mạch hoạt động an toàn trong giới hạn MCB 16A.' : '✓ Có điện lưới. Chưa có tải nào đang chạy.') : 'Nguồn đang ngắt (CB tổng OFF).']);
+    const sig = JSON.stringify(ws.map(w => w[1].replace(/[\d.]+ s$/, '')));
+    if (sig !== lastWarnSig || olStart && Object.keys(olStart).length) { lastWarnSig = sig; $('#warns').innerHTML = ws.map(([k, m]) => `<div class="wr ${k === 'bad' ? 'bad' : k === 'ok' ? 'ok' : ''}">${esc(m)}</div>`).join(''); }
+    const p = $('#oP'); if (p && S.sel) p.textContent = Math.round(ACR.vis[S.sel.id]?.p || 0) + ' W';
+    const i = $('#oI'); if (i && S.sel) i.textContent = (ACR.mcbI[S.sel.id] || 0).toFixed(2) + ' A';
+  }
+  // ESP warnings as one-shot toasts
+  const cur = new Set(espWarn.map(w => w[1]));
+  if (S.tab === 'esp') for (const [k, m] of espWarn) if (!shownEsp.has(m)) toast(k === 'bad' ? 'Cảnh báo mạch' : 'Lưu ý', m, k === 'bad' ? 'bad' : 'warn', 6000);
+  shownEsp = cur;
+  // dock status
+  const st = $('#dstat'); let s;
+  if (S.tab === 'esp') { st.classList.toggle('run', RT.running); s = RT.running ? `ESP32 đang chạy · ${((performance.now() - RT.t0) / 1000).toFixed(1)} s` : 'ESP32 dừng – nhấn ▶ Chạy'; }
+  else { st.classList.toggle('run', !!ACR.U); s = ACR.U ? `220V · ${Math.round(ACR.P)} W · ${ACR.I.toFixed(2)} A` : 'Mất điện / CB tổng OFF'; }
+  if (S.wiring) s = `Đang nối dây từ ${S.wiring.a} → bấm hoặc thả vào chân khác · Esc để hủy`;
+  if ($('#dstatT').textContent !== s) $('#dstatT').textContent = s;
+}
+
+// ---------- main loop ----------
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(.1, (t - lastT) / 1000); lastT = t;
+  try {
+    computeESP(dt); acTick(dt);
+    if (S.view === '2d') dyn2D(t); else frame3D(t, dt);
+    sparks = sparks.filter(s => t - s.t0 < 1200);
+    updateHUD();
+  } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+(function boot() {
+  const saved = load();
+  if (saved) {
+    for (const k of ['esp', 'ac']) { const b = saved.boards[k]; if (b && Array.isArray(b.comps)) { S.boards[k].comps = b.comps.filter(c => DEF[c.type]); S.boards[k].wires = (b.wires || []).filter(w => w.a && w.b); if (k === 'esp') S.boards.esp.code = b.code || ''; } }
+    if (saved.cam) S.cam = { esp: saved.cam.esp || null, ac: saved.cam.ac || null };
+  }
+  if (!S.boards.esp.comps.length) loadSample('esp', 'blink');
+  if (!S.boards.ac.comps.length) loadSample('ac', 'lamp');
+  if (!S.boards.esp.code) S.boards.esp.code = SAMPLES.esp.blink[2];
+  codeEl.value = S.boards.esp.code; updGutter();
+  S.tab = null; setTab((saved && saved.tab) || 'esp');
+  requestAnimationFrame(() => applyCam());
+  serialOut('ElectroLab Studio – Serial Monitor sẵn sàng. Nhấn ▶ Chạy (hoặc Ctrl+Enter trong khung code).', 's');
+  requestAnimationFrame(frame);
+  if (saved && saved.view === '3d') setView('3d');
+})();
+window.__electrolab = { addWire, acVoltAt, rebuild3D, S, RT, get ACR() { return ACR; }, get ESPV() { return ESPV; }, espRun, espStop, transpile, setView, setTab, loadSample, doAct, byId, render2D, fitView };
+window.__electrolab.pin3D = (cid, pn) => { const c = byId(cid); const [x, y] = pinPos(c, pn); const v = new T.Vector3(x * KS, 8 * KS, y * KS).project(R3.camera); const r = R3.renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+</script></body></html>
